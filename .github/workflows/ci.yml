@@ -73,9 +73,11 @@ jobs:
         run: |
           set -o pipefail
           # system tests (test/system) need a browser and are left out
+          status=0
           for task in units functionals integration; do
-            bundle exec rake redmine:plugins:test:${task} NAME=${PLUGIN} 2>&1 | tee -a test.log
+            bundle exec rake redmine:plugins:test:${task} NAME=${PLUGIN} 2>&1 | tee -a test.log || status=1
           done
           runs=$(grep -Eo '^[0-9]+ runs' test.log | awk '{s+=$1} END {print s+0}')
           echo "Tests run: $runs"
           [ "$runs" -gt 0 ] || { echo "No tests were run"; exit 1; }
+          exit $status
