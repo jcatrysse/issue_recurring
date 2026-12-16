@@ -7,7 +7,8 @@ module IssueRecurring
       super
       if IssueRecurrenceSeries.visible_in?(@project)
         @available_criteria['recurrence_of'] = {
-          sql: IssueRecurrenceSeries.template_sql,
+          sql: IssueRecurrenceSeries.grouping_sql,
+          joins: IssueRecurrenceSeries.grouping_joins,
           klass: Issue,
           label: :field_recurrence_of
         }

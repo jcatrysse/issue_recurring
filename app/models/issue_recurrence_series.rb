@@ -28,6 +28,27 @@ class IssueRecurrenceSeries
       " END)"
   end
 
+  # Same value as template_sql without a subquery, which MySQL cannot match
+  # between SELECT and GROUP BY (ONLY_FULL_GROUP_BY). Needs grouping_joins.
+  def self.grouping_sql
+    "COALESCE(#{Issue.table_name}.recurrence_of_id," \
+      " CASE WHEN (irs_t.issue_id IS NOT NULL OR irs_c.recurrence_of_id IS NOT NULL)" \
+      " THEN #{Issue.table_name}.id END, COALESCE(irs_a.recurrence_of_id, irs_a.id))"
+  end
+
+  # Joins that grouping_sql refers to, on the issues table.
+  def self.grouping_joins
+    t = Issue.table_name
+    "LEFT OUTER JOIN (SELECT DISTINCT issue_id FROM #{IssueRecurrence.table_name}) irs_t" \
+      " ON irs_t.issue_id = #{t}.id" \
+      " LEFT OUTER JOIN (SELECT DISTINCT recurrence_of_id FROM #{t}" \
+      " WHERE recurrence_of_id IS NOT NULL) irs_c ON irs_c.recurrence_of_id = #{t}.id" \
+      " LEFT OUTER JOIN #{t} irs_a ON irs_a.id = (SELECT irs_x.id FROM #{t} irs_x" \
+      " WHERE irs_x.root_id = #{t}.root_id AND irs_x.lft < #{t}.lft AND irs_x.rgt > #{t}.rgt" \
+      " AND (irs_x.recurrence_of_id IS NOT NULL OR #{template_condition('irs_x')})" \
+      " ORDER BY irs_x.lft DESC LIMIT 1)"
+  end
+
   def self.templates
     Issue.where(template_condition(Issue.table_name))
   end

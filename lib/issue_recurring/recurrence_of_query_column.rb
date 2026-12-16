@@ -11,7 +11,7 @@ module IssueRecurring
     end
 
     def group_by_statement
-      IssueRecurrenceSeries.template_sql
+      IssueRecurrenceSeries.grouping_sql
     end
 
     def value_object(object)

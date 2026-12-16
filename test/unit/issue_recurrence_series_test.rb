@@ -41,6 +41,15 @@ class IssueRecurrenceSeriesTest < ActiveSupport::TestCase
     assert_nil ids[@other.id]
   end
 
+  def test_grouping_sql_agrees_with_template_sql_and_has_no_subquery
+    assert_no_match(/SELECT/i, IssueRecurrenceSeries.grouping_sql)
+    ids = Issue.joins(IssueRecurrenceSeries.grouping_joins).order(:id)
+      .pluck(:id, Arel.sql(IssueRecurrenceSeries.grouping_sql)).to_h
+    expected = Issue.order(:id).pluck(:id, Arel.sql(IssueRecurrenceSeries.template_sql)).to_h
+    assert_equal expected, ids
+    assert_equal @template.id, ids[@subtask_copy2.id]
+  end
+
   def test_template_without_schedules_keeps_its_series
     @recurrence.destroy!
     ids = template_ids(@template, @copy2, @manual)

@@ -12,6 +12,14 @@ module IssueRecurring
 
     private
 
+    # Grouping by the column needs the joins of IssueRecurrenceSeries.grouping_sql.
+    def joins_for_order_statement(order_options)
+      joins = super
+      return joins unless order_options.to_s.include?('irs_a.')
+
+      [joins, IssueRecurrenceSeries.grouping_joins].compact.join(' ')
+    end
+
     def grouped_query(&block)
       result = super
       column = group_by_column
