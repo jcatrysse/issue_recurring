@@ -579,7 +579,8 @@ class IssueRecurrence < ActiveRecord::Base
 
       new_dates = self.first_issue_fixed? ? self.advance(-1, **ref_dates) : ref_dates
       adj = 0
-      while (new_dates[:start] || new_dates[:due]) < renew_ahead_to
+      # nil when the limit was changed to one the schedule has already passed
+      while new_dates && (new_dates[:start] || new_dates[:due]) < renew_ahead_to
         new_dates = self.advance(adj, **ref_dates)
         break if new_dates.nil?
         yield(new_dates) unless predict
@@ -645,7 +646,11 @@ class IssueRecurrence < ActiveRecord::Base
     issues.map! { |issue| self.issue_dates(issue, predict) }.reduce(:merge)
   end
 
+  # An issue that fails is left for the next run and does not stop the others.
+  # The first failure is raised at the end, so the cron task still reports it.
   def self.renew_all(quiet=false)
+    user = User.current
+    failure = nil
     IssueRecurrence.select(:issue_id).distinct.includes(:issue).each do |r|
       self.issue_dates(r.issue).each do |recurrence, dates_list|
         puts "Recurring issue #{r.issue}" unless quiet
@@ -668,7 +673,14 @@ class IssueRecurrence < ActiveRecord::Base
         journal.save
         User.current = prev_user
       end
+    rescue StandardError => e
+      User.current = user
+      failure ||= e
+      message = "issue ##{r.issue_id} not renewed: #{e.class}: #{e.message}"
+      Rails.logger.error("issue_recurring: #{message}")
+      puts "...#{message}"
     end
+    raise failure if failure
   rescue Exception
     puts "...exception raised. Check output for errors. Either there is bug you may want" \
       " to report or your db is corrupted."

@@ -9,7 +9,7 @@ namespace :redmine do
   namespace :issue_recurring do
     task :renew_all => :environment do
       Mailer.with_synched_deliveries { IssueRecurrence.renew_all }
-
+    ensure
       # Redmine >= 7 queues webhooks of created/reopened issues as jobs. The
       # :async adapter runs them inside this process: wait, or the last ones
       # are lost when rake exits.

@@ -41,4 +41,17 @@ class RenewAllTaskTest < ActiveSupport::TestCase
   ensure
     IssueRecurrence.define_singleton_method(:renew_all, renew_all)
   end
+
+  def test_renew_all_waits_for_queued_jobs_when_an_issue_failed
+    ActiveJob::Base.queue_adapter = ActiveJob::QueueAdapters::AsyncAdapter.new
+    renew_all = IssueRecurrence.method(:renew_all)
+    IssueRecurrence.define_singleton_method(:renew_all) do |*|
+      SlowJob.perform_later
+      raise ActiveRecord::RecordInvalid
+    end
+    assert_raises(ActiveRecord::RecordInvalid) { @rake['redmine:issue_recurring:renew_all'].invoke }
+    assert self.class.done
+  ensure
+    IssueRecurrence.define_singleton_method(:renew_all, renew_all)
+  end
 end

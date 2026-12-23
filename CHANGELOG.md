@@ -9,6 +9,8 @@ Fixes:
 * relations of an issue reopened by its recurrence are no longer deleted (regression of 1.7.2)
 * success notices after adding, editing or deleting a recurrence are shown again (lost with the removal of `base.js.erb`)
 * `rake redmine:issue_recurring:renew_all` waits for queued webhook jobs, so Redmine 7 webhooks of renewed issues are not lost
+* a date or count limit changed to one the schedule has already passed ends the schedule; it gave an error on the issue page, on the list of recurrences and in `renew_all`
+* `renew_all` goes on with the other issues when one of them cannot be renewed; it names that issue and still ends with the error
 * edit, delete and add icons on Redmine 7 (SVG sprite)
 * rake files no longer boot the application when loaded; `redmine:plugins:test:migration` works on Rails 8
 * `db:schema:load` / `db:test:prepare` restore the plugin's migration versions again (Rails 7.1+)
