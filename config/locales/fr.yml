@@ -1,0 +1,260 @@
+# French strings go here for Rails i18n
+fr:
+  field_recurrence_of: 'Récurrence de'
+  activerecord:
+    errors:
+      models:
+        issue_recurrence:
+          attributes:
+            issue:
+              insufficient_privileges: 'vous n''avez pas les droits pour modifier les
+                récurrences de cette demande'
+            anchor_mode:
+              delay_requires_fixed_anchor: 'une récurrence basée sur la date de fermeture
+                ne peut pas être décalée'
+              blank_issue_dates_require_reopen: 'une récurrence basée sur les dates de la
+                demande ou de la dernière récurrence est impossible si les deux dates (début
+                et échéance) sont vides'
+              reopen_requires_close_date_based: 'seules les récurrences qui attendent la
+                fermeture peuvent rouvrir la demande'
+            creation_mode:
+              only_one_reopen: 'une seule récurrence peut rouvrir la demande en fonction
+                de la date de fermeture'
+              derived_dates_reopen_requires_subtasks: 'la demande ne peut pas être
+                rouverte sans ses sous-tâches si le début et l''échéance proviennent des
+                sous-tâches (voir Administration -> Configuration -> Suivi des demandes ->
+                Attributs des tâches parentes)'
+            anchor_to_start:
+              start_mode_requires_date: 'une récurrence basée sur le début est impossible
+                pour une demande sans début'
+              due_mode_requires_date: 'une récurrence basée sur l''échéance est impossible
+                pour une demande sans échéance'
+            date_limit:
+              not_in_future: 'la date de fin de la récurrence doit être dans le futur'
+              not_after_anchor_date: 'la date de fin doit être postérieure à la date fixe
+                sur laquelle la récurrence est basée'
+  issue_recurrences_menu_caption: 'Récurrences'
+  project_module_issue_recurring: 'Récurrences'
+  permission_view_issue_recurrences: 'Voir les récurrences'
+  permission_manage_issue_recurrences: 'Gérer les récurrences'
+  warning_renew: '*Attention !* Impossible de créer la récurrence de la demande #%{id} :
+    %{errors}.'
+  warning_keep_assignee: '*Attention !* Impossible d''assigner la nouvelle demande #%{id}
+    à @%{login}. Les règles d''assignation par défaut s''appliquent.'
+  warning_author: '*Attention !* L''utilisateur %{login} n''existe pas et ne peut pas être
+    l''auteur de la nouvelle demande #%{id}. L''auteur de la demande d''origine est
+    conservé. Choisissez un utilisateur existant dans la configuration du plugin.'
+  warning_copy_relation: '*Attention !* Impossible de copier la relation %{relation} vers
+    la demande #%{id} : %{errors}.'
+  settings:
+    issue_recurrences:
+      author: 'Auteur d''une nouvelle récurrence'
+      author_unchanged: 'l''auteur de la demande d''origine'
+      keep_assignee: 'Conserver l''assignation de la récurrence précédente'
+      keep_assignee_hint: 'si non coché, les règles d''assignation par défaut de Redmine
+        s''appliquent'
+      journal_mode: 'Ajouter une note lors d''une nouvelle récurrence'
+      journal_mode_hint: 'la note est ajoutée uniquement à la demande d''origine (pas à la
+        nouvelle copie)'
+      journal_modes:
+        never: 'jamais'
+        always: 'toujours'
+        on_reopen: 'à la réouverture seulement'
+      copy_recurrences: 'Copier les récurrences avec la demande'
+      copy_recurrences_hint: 's''applique à une demande copiée comme à un projet copié'
+      copy_relation_types: 'Copier les relations vers une nouvelle récurrence'
+      copy_relation_types_hint: 'choisissez les types de relations de la demande
+        d''origine à copier vers chaque récurrence'
+      renew_ahead: 'Créer les récurrences à l''avance d''au moins'
+      renew_ahead_hint: 's''applique à toutes les récurrences ; une récurrence qui demande
+        plus de jours d''avance garde son propre délai'
+  issue_recurrences:
+    index:
+      heading: 'Récurrences'
+      issue: 'Demande'
+      mode: 'Tous les'
+      last_recurrence: 'Dernière'
+      next_recurrence: 'Prochaine'
+      predicted_recurrence: 'Prévue'
+      predicted_creation: 'À créer le'
+      include_subtasks: 'Sous-tâches ?'
+      creation_mode: 'Action'
+      anchor_mode: 'Basée sur'
+      limit: 'Fin'
+      count: '#'
+      creation_modes:
+        copy_first: 'copier la première'
+        copy_last: 'copier la dernière'
+        reopen: 'rouvrir'
+      date_limit: 'jusqu''au %{date}'
+      count_limit:
+        one: '%{count} récurrence'
+        other: '%{count} récurrences'
+      anchor_modes:
+        first_issue_fixed: 'première demande :'
+        last_issue_fixed: 'dernière demande :'
+        last_issue_flexible: 'fermeture de la dernière demande :'
+        last_issue_flexible_on_delay: 'fermeture de la dernière demande si en retard :'
+        last_issue_fixed_after_close: 'dernière demande (après fermeture) :'
+        date_fixed_after_close: 'date fixe (après fermeture) :'
+    create:
+      success: 'Récurrence créée.'
+    update:
+      success: 'Récurrence mise à jour.'
+    destroy:
+      success: 'Récurrence supprimée.'
+  issues:
+    issue_recurrences_hook:
+      recurrences: 'Récurrences'
+      this_is_recurrence: 'Ceci est une récurrence de'
+    recurrences:
+      index:
+        last_recurrence: 'Dernière :'
+        next_recurrence: 'Prochaine :'
+        predicted_recurrence: 'Prévue :'
+        predicted_creation: 'À créer le :'
+      form:
+        label_action: 'Action'
+        creation_mode_options:
+          copy_first: 'Copier cette demande'
+          copy_last: 'Copier la dernière récurrence'
+          reopen: 'Rouvrir la demande'
+        label_every: 'Répéter tous les'
+        label_schedule: 'Prochaine récurrence'
+        anchor_mode_groups:
+          fixed: 'À un rythme fixe'
+          close_based: 'Après la fermeture de la dernière demande'
+        anchor_mode_options:
+          first_issue_fixed: 'rythme fixe, à partir des dates de cette demande'
+          last_issue_fixed: 'rythme fixe, à partir des dates de la dernière récurrence'
+          last_issue_flexible: 'après fermeture, à partir du jour de fermeture'
+          last_issue_flexible_on_delay: 'après fermeture, à partir des dates prévues, ou
+            du jour de fermeture en cas de retard'
+          last_issue_fixed_after_close: 'après fermeture, à partir des dates prévues'
+          date_fixed_after_close: 'après fermeture, à partir d''une date fixe'
+        label_date: 'Date à répéter'
+        date_hint: 'l''autre date garde le même écart'
+        label_delay: 'Décaler de'
+        delay_hint: 'reporte toute la série'
+        label_end: 'Se termine'
+        limit_mode_options:
+          no_limit: 'jamais'
+          date_limit: 'à la date (incluse)'
+          count_limit: 'après un nombre de récurrences'
+        label_lead_days: 'Jours d''avance'
+        lead_days_hint: '0 : à la date de début, ou à l''échéance s''il n''y a pas de
+          début'
+        created_ahead:
+          one: 'Créée <b>1 jour</b> à l''avance.'
+          other: 'Créée <b>%{count} jours</b> à l''avance.'
+        creation_modes:
+          copy_first: '<b>Copier</b>'
+          copy_last: 'Copier <b>la dernière récurrence</b> de'
+          reopen: '<b>Rouvrir</b>'
+        issue: 'cette demande'
+        include_subtasks:
+          :true: 'avec les sous-tâches'
+          :false: 'sans les sous-tâches'
+        subtasks: 'sous-tâches'
+        every: 'tous les'
+        mode_intervals:
+          daily:
+            one: 'jour'
+            other: 'jours'
+          daily_wday:
+            one: 'jour ouvré'
+            other: 'jours ouvrés'
+          weekly:
+            one: 'semaine'
+            other: 'semaines'
+          monthly_day_from_first:
+            one: 'mois'
+            other: 'mois'
+          monthly_day_to_last:
+            one: 'mois'
+            other: 'mois'
+          monthly_dow_from_first:
+            one: 'mois'
+            other: 'mois'
+          monthly_dow_to_last:
+            one: 'mois'
+            other: 'mois'
+          monthly_wday_from_first:
+            one: 'mois'
+            other: 'mois'
+          monthly_wday_to_last:
+            one: 'mois'
+            other: 'mois'
+          yearly:
+            one: 'an'
+            other: 'ans'
+        mode_descriptions:
+          daily: ''
+          daily_wday: ''
+          weekly: ''
+          monthly_day_from_first: 'le même jour du mois'
+          monthly_day_to_last: 'le même jour à partir de la fin du mois'
+          monthly_dow_from_first: 'le même jour de la semaine du mois'
+          monthly_dow_to_last: 'le même jour de la semaine à partir de la fin du mois'
+          monthly_wday_from_first: 'le même jour ouvré du mois'
+          monthly_wday_to_last: 'le même jour ouvré à partir de la fin du mois'
+          yearly: ''
+        mode_modifiers:
+          daily: ''
+          daily_wday: ''
+          weekly: ''
+          monthly_day_from_first: 'le %{days_from_bom} jour'
+          monthly_day_to_last: 'le %{days_to_eom} jour à partir de la fin'
+          monthly_dow_from_first: 'le %{dows_from_bom} %{day_of_week}'
+          monthly_dow_to_last: 'le %{dows_to_eom} %{day_of_week} à partir de la fin'
+          monthly_wday_from_first: 'le %{wdays_from_bom} jour ouvré'
+          monthly_wday_to_last: 'le %{wdays_to_eom} jour ouvré à partir de la fin'
+          yearly: ''
+        ordinal:
+          one: '%{count}er'
+          other: '%{count}e'
+        based_on: 'selon'
+        anchor_modes:
+          first_issue_fixed: 'de cette <b>demande</b>'
+          last_issue_fixed: 'de la <b>dernière récurrence</b>'
+          last_issue_flexible: 'compté à partir de la <b>date de fermeture de la dernière
+            récurrence</b>'
+          last_issue_flexible_on_delay: 'de la <b>dernière récurrence si elle est fermée à
+            temps,</b> sinon compté à partir de la date de fermeture'
+          last_issue_fixed_after_close: 'de la <b>dernière récurrence (seulement après sa
+            fermeture)</b>'
+          date_fixed_after_close: 'compté à partir d''une <b>date fixe</b> (seulement
+            après la fermeture de la dernière récurrence) :'
+        anchor_to_start:
+          :true: '<b>le début</b>'
+          :false: '<b>l''échéance</b>'
+        delayed_by: ', décalé de'
+        delay_modes:
+          days: 'jours'
+          weeks: 'semaines'
+          months: 'mois'
+          years: 'ans'
+        delay_intervals:
+          days:
+            one: 'jour'
+            other: 'jours'
+          weeks:
+            one: 'semaine'
+            other: 'semaines'
+          months:
+            one: 'mois'
+            other: 'mois'
+        until: 'et répéter jusqu''à'
+        limit_modes:
+          no_limit: '<b>toujours</b>'
+          date_limit: '<b>date fixe (incluse) :</b>'
+          count_limit: '<b>nombre de récurrences</b> atteint :'
+        recurrence:
+          one: 'récurrence'
+          other: 'récurrences'
+      preview:
+        created_on: 'Créée le'
+        reopened_on: 'Rouverte le'
+        none: 'Aucune récurrence ne suit : la limite est atteinte.'
+        close_based: 'Suppose que la demande actuelle est fermée aujourd''hui et chaque
+          demande suivante à son dernier jour.'

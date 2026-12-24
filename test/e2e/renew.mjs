@@ -29,11 +29,11 @@ rails(`Setting.webhooks_enabled = '1'; Webhook.where("url LIKE '%:4568/%'").dest
   User.current = User.find_by(login: 'admin')
   IssueRecurrence.create!(issue: Issue.find(${ids.copy}), mode: :daily, multiplier: 1, anchor_mode: :first_issue_fixed)
   IssueRecurrence.create!(issue: Issue.find(${ids.reopen}), creation_mode: :reopen, mode: :weekly, multiplier: 1,
-                          anchor_mode: :last_issue_flexible)`);
+                          anchor_mode: :last_issue_flexible, lead_days: 7)`);
 
 await t.login('manager');
 await t.go(`/issues/${ids.copy}`);
-await t.shot('before', 'Before the cron run: daily copy recurrence, "Last: -", next dates up to tomorrow');
+await t.shot('before', 'Before the cron run: daily copy recurrence, "Last: -", no copy before its start date');
 await t.go(`/issues/${ids.reopen}`);
 await t.shot('reopen-before', 'Before the cron run: the reopen-mode issue is closed and relates to "Recurring related issue"');
 

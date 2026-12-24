@@ -253,16 +253,16 @@ class IssueRecurrencesSystemTest < IssueRecurringSystemTestCase
       ir = create_recurrence(creation_mode: :copy_first, mode: :weekly, anchor_mode: am)
 
       set_renew_ahead.(6, :days)
-      travel_to(@issue1.start_date - 1.week)
-      renew_all(0)
+      travel_to(@issue1.start_date)
+      renew_all_when_due(0)
 
       set_renew_ahead.(1, :weeks)
-      r1 = renew_all(1)
+      r1 = renew_all_when_due(1)
       assert_equal Date.new(2020,7,19), r1.start_date
       assert_equal Date.new(2020,7,24), r1.due_date
 
       set_renew_ahead.(1, :months)
-      rest = renew_all(3)
+      rest = renew_all_when_due(3)
       assert_equal [Date.new(2020,7,26), Date.new(2020,8,2), Date.new(2020,8,9)],
         rest.map(&:start_date)
       assert_equal [Date.new(2020,7,31), Date.new(2020,8,7), Date.new(2020,8,14)],
@@ -270,7 +270,7 @@ class IssueRecurrencesSystemTest < IssueRecurringSystemTestCase
 
       set_renew_ahead.(0, :months)
       travel_to(rest.last.start_date - 1.day)
-      renew_all(0)
+      renew_all_when_due(0)
 
       destroy_recurrence(ir)
     end

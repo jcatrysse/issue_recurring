@@ -320,7 +320,7 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
 
     # Make sure at least one renewal took place
     assert_changes -> { ir.reopen? ? @issue1.reload.closed? : Issue.count } do
-      IssueRecurrence.renew_all(true)
+      with_early_creation { IssueRecurrence.renew_all(true) }
     end
   end
 
@@ -332,6 +332,7 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
   end
 
   def test_show_issue_shows_next_and_predicted_dates
+    Setting.date_format = '%Y-%m-%d'
     # issue dates, recurrence params, check date, {close?: recurrence dates}
     configs = [
       # fixed with single 'next'
@@ -443,7 +444,7 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
         close_issue(@issue1) if !@issue1.closed? && close
         reopen_issue(@issue1) if @issue1.closed? && !close
 
-        get issue_path(@issue1)
+        with_early_creation { get issue_path(@issue1) }
         assert_response :ok
         rs.each_with_index do |r, i|
           r_next = dates[i][:next].join(", ")
@@ -2980,17 +2981,17 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
     [:first_issue_fixed, :last_issue_fixed].each do |am|
       ir = create_recurrence(creation_mode: :copy_first, mode: :weekly, anchor_mode: am)
 
-      travel_to(@issue1.start_date - 1.week)
+      travel_to(@issue1.start_date)
       update_plugin_settings(ahead_multiplier: 6, ahead_mode: :days)
-      renew_all(0)
+      renew_all_when_due(0)
 
       update_plugin_settings(ahead_multiplier: 1, ahead_mode: :weeks)
-      r1 = renew_all(1)
+      r1 = renew_all_when_due(1)
       assert_equal Date.new(2020,7,19), r1.start_date
       assert_equal Date.new(2020,7,24), r1.due_date
 
       update_plugin_settings(ahead_multiplier: 1, ahead_mode: :months)
-      rest = renew_all(3)
+      rest = renew_all_when_due(3)
       assert_equal [Date.new(2020,7,26), Date.new(2020,8,2), Date.new(2020,8,9)],
         rest.map(&:start_date)
       assert_equal [Date.new(2020,7,31), Date.new(2020,8,7), Date.new(2020,8,14)],
@@ -2998,7 +2999,7 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
 
       update_plugin_settings(ahead_multiplier: 0, ahead_mode: :months)
       travel_to(rest.last.start_date - 1.day)
-      renew_all(0)
+      renew_all_when_due(0)
 
       destroy_recurrence(ir)
     end
@@ -3337,5 +3338,148 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
       assert_equal recurrence.last_issue, r2
       assert_equal recurrence.issue, r2.recurrence_of
     end
+  end
+
+  def test_preview_shows_next_recurrences_and_saves_nothing
+    Setting.date_format = '%Y-%m-%d'
+    travel_to(Date.new(2026, 12, 23))
+    @issue1.update!(start_date: Date.new(2026, 12, 20), due_date: Date.new(2026, 12, 22))
+
+    assert_no_difference 'IssueRecurrence.count' do
+      preview(mode: :yearly, multiplier: 1, lead_days: 14, count_limit: 2,
+              anchor_mode: :first_issue_fixed, anchor_to_start: true)
+    end
+    assert_response :ok
+    assert_equal [%w[2027-12-20 2027-12-22 2027-12-06], %w[2028-12-20 2028-12-22 2028-12-06]],
+      preview_rows
+    assert_select 'em.info', false
+
+    preview(mode: :weekly, multiplier: 1, lead_days: 0,
+            anchor_mode: :last_issue_flexible, anchor_to_start: true)
+    assert_equal 5, preview_rows.size
+    assert_equal %w[2026-12-30 2027-01-01 2026-12-30], preview_rows.first
+    assert_select 'em.info', /closed today/
+  end
+
+  def test_preview_of_an_existing_recurrence_starts_after_the_last_one
+    Setting.date_format = '%Y-%m-%d'
+    travel_to(Date.new(2026, 12, 23))
+    @issue1.update!(start_date: Date.new(2026, 12, 7), due_date: nil)
+    r = create_recurrence(mode: :weekly, anchor_to_start: true)
+    r.update_columns(count: 2)
+
+    preview(recurrence_id: r.id, mode: :weekly, multiplier: 2, anchor_to_start: true)
+    assert_equal %w[2027-01-18 2027-01-18], preview_rows.first
+    assert_equal 1, r.reload.multiplier
+
+    preview(@issue2, recurrence_id: r.id, mode: :weekly, multiplier: 1)
+    assert_response :not_found
+  end
+
+  def test_preview_shows_why_a_recurrence_is_not_possible
+    @issue1.update!(start_date: Date.new(2026, 12, 7), due_date: nil)
+    preview(creation_mode: :reopen, mode: :weekly, anchor_mode: :first_issue_fixed,
+            anchor_to_start: true)
+    assert_response :ok
+    assert_select 'p.nodata', /can reopen issue/
+    assert_select 'table', false
+  end
+
+  def test_preview_only_when_manage_permission_granted
+    roles = users(:alice).members.find_by(project: @issue1.project_id).roles
+    roles.each { |role| role.remove_permission! :manage_issue_recurrences }
+    preview(mode: :weekly, multiplier: 1)
+    assert_response :forbidden
+  end
+
+  def test_lead_days_are_saved_and_shown
+    Setting.date_format = '%Y-%m-%d'
+    travel_to(Date.new(2026, 12, 23))
+    @issue1.update!(start_date: Date.new(2026, 12, 20), due_date: Date.new(2026, 12, 22))
+    r = create_recurrence(mode: :yearly, lead_days: 14, anchor_to_start: true)
+    assert_equal 14, r.lead_days
+
+    get issue_path(@issue1)
+    assert_select "tr#recurrence-#{r.id}", /Created 14 days ahead/
+    assert_select "tr#recurrence-#{r.id}", /To be created on: 2027-12-06/
+    get project_recurrences_path(@project1)
+    assert_select "tr#recurrence-#{r.id} td.created", '2027-12-06'
+
+    get edit_issue_recurrence_path(r), xhr: true
+    assert_response :ok
+    assert_match(/value=\\"14\\"[^>]* name=\\"recurrence\[lead_days\]/, response.body)
+    update_recurrence(r, lead_days: 0)
+  end
+
+  # The page of a saved schedule and 'renew_all' day by day, with no help from
+  # 'with_early_creation'
+  def test_issue_page_and_renewal_agree_on_the_day_of_creation
+    Setting.date_format = '%Y-%m-%d'
+    travel_to(Date.new(2026, 12, 23))
+    @issue1.update!(start_date: Date.new(2026, 12, 20), due_date: Date.new(2026, 12, 22))
+    r = create_recurrence(mode: :yearly, anchor_to_start: true)
+    [
+      [0, '2027-12-19', '-', '2027-12-20 - 2027-12-22', '2027-12-20', 0],
+      [0, '2027-12-20', '2027-12-20 - 2027-12-22', '2028-12-20 - 2028-12-22', '2028-12-20', 1],
+      [14, '2028-12-05', '-', '2028-12-20 - 2028-12-22', '2028-12-06', 0],
+      [14, '2028-12-06', '2028-12-20 - 2028-12-22', '2029-12-20 - 2029-12-22', '2029-12-06', 1]
+    ].each do |lead_days, today, due_now, predicted, creation, created|
+      travel_to(Date.parse(today))
+      r.update_columns(lead_days: lead_days)
+      get issue_path(@issue1)
+      assert_select "tr#recurrence-#{r.id}" do
+        assert_select 'p#next', "Next: #{due_now}"
+        assert_select 'p#predicted', "Predicted: #{predicted}"
+        assert_select 'p', "To be created on: #{creation}"
+      end
+      renew_all_when_due(created)
+      r.reload
+    end
+  end
+
+  def test_pages_in_the_languages_of_the_plugin
+    travel_to(Date.new(2026, 12, 23))
+    @issue1.update!(start_date: Date.new(2026, 12, 15), due_date: Date.new(2026, 12, 16))
+    r = create_recurrence(mode: :monthly_dow_from_first, multiplier: 2, lead_days: 3,
+                          count_limit: 4, anchor_to_start: true)
+    {
+      'en' => 'Copy issue every 2 months, on 3rd Tuesday based on start date of this issue' \
+        ' and repeat until 4 recurrences. Created 3 days ahead.',
+      'nl' => 'Kopieer dit issue elke 2 maanden, op de 3e dinsdag op basis van de startdatum' \
+        ' van dit issue en herhaal tot 4 herhalingen. Wordt 3 dagen vooraf aangemaakt.',
+      'fr' => "Copier cette demande tous les 2 mois, le 3e mardi selon le début de cette" \
+        " demande et répéter jusqu'à 4 récurrences. Créée 3 jours à l'avance.",
+      'de' => 'Kopieren: dieses Ticket alle 2 Monate, am 3. Dienstag auf Basis: Beginn dieses' \
+        ' Tickets und wiederholen bis 4 Wiederholungen. Wird 3 Tage im Voraus angelegt.'
+    }.each do |language, description|
+      users(:alice).update!(language: language)
+      get issue_path(@issue1)
+      assert_select "tr#recurrence-#{r.id} td.description:first-child" do |td|
+        assert_equal description, td.text.squish
+      end
+      get edit_issue_recurrence_path(r), xhr: true
+      assert_no_match(/translation.missing/i, response.body)
+      get project_recurrences_path(@project1)
+      assert_no_match(/translation.missing/i, response.body)
+    end
+    # New texts are in English here
+    users(:alice).update!(language: 'bg')
+    get edit_issue_recurrence_path(r), xhr: true
+    assert_response :ok
+    assert_no_match(/translation.missing/i, response.body)
+    assert_includes response.body, 'after closing, from the day it is closed'
+    get preview_issue_recurrences_path(@issue1), params: {recurrence: {multiplier: 1}}
+    assert_select 'th', text: 'Created on'
+  end
+
+  private
+
+  def preview(issue = @issue1, recurrence_id: nil, **attributes)
+    get preview_issue_recurrences_path(issue),
+      params: {recurrence_id: recurrence_id, recurrence: attributes}
+  end
+
+  def preview_rows
+    css_select('tbody tr').map { |tr| tr.css('td').map(&:text) }
   end
 end

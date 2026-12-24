@@ -3,6 +3,16 @@
 ## 1.8.0-geoxyz [unreleased] (GEOxyz, Redmine 7)
 
 Requires Redmine 7.0 (Rails 8.1); does not run on Redmine 5.1 any more.
+Run `rake redmine:plugins:migrate NAME=issue_recurring` after the upgrade: there is a new column.
+
+Changed behaviour:
+* a recurrence is created on its own start date (due date if there is no start date). Until now the next one was created as soon as the previous one had started, for a yearly schedule almost a year too early. This applies to all schedules, existing ones included; schedules based on the closing of an issue and _reopen_ schedules now wait for the new date too. Issues that have already been created stay as they are
+
+New features:
+* number of days ahead per schedule: 14 creates each recurrence 14 days before its start date; 0 (default, also for existing schedules) creates it on the date itself. Setting _Renew ahead_ remains as a minimum for all schedules: the earlier of the two days counts
+* form with a label and plain words for each option, and a preview of next dates with the day each issue is going to be created
+* the day of creation is shown for predicted recurrences on the issue page and in the list of recurrences
+* Dutch, French and German translations; Spanish completed, with names for the module and permissions
 
 Fixes:
 * runs on Redmine 7 / Rails 8.1 (`enum` syntax, `Redmine::I18n` in the model, test fixtures)

@@ -1,0 +1,258 @@
+# Dutch strings go here for Rails i18n
+nl:
+  field_recurrence_of: 'Herhaling van'
+  activerecord:
+    errors:
+      models:
+        issue_recurrence:
+          attributes:
+            issue:
+              insufficient_privileges: 'u hebt onvoldoende rechten om de herhalingen van
+                dit issue te bewerken'
+            anchor_mode:
+              delay_requires_fixed_anchor: 'een herhaling op basis van de sluitdatum kan
+                niet verschoven worden'
+              blank_issue_dates_require_reopen: 'een herhaling op basis van de datums van
+                het issue of van de laatste herhaling kan niet als beide datums (startdatum
+                en verwachte einddatum) leeg zijn'
+              reopen_requires_close_date_based: 'alleen herhalingen die op het sluiten
+                wachten, kunnen het issue heropenen'
+            creation_mode:
+              only_one_reopen: 'er kan maar één herhaling zijn die het issue heropent op
+                basis van de sluitdatum'
+              derived_dates_reopen_requires_subtasks: 'het issue kan niet heropend worden
+                zonder subtaken als de startdatum en de verwachte einddatum van de subtaken
+                komen (zie Administratie -> Instellingen -> Issue tracking -> Attributen van
+                bovenliggende taken)'
+            anchor_to_start:
+              start_mode_requires_date: 'een herhaling op basis van de startdatum kan niet
+                voor een issue zonder startdatum'
+              due_mode_requires_date: 'een herhaling op basis van de verwachte einddatum
+                kan niet voor een issue zonder verwachte einddatum'
+            date_limit:
+              not_in_future: 'de einddatum van de herhaling moet in de toekomst liggen'
+              not_after_anchor_date: 'de einddatum van de herhaling moet na de vaste datum
+                liggen waarop de herhaling gebaseerd is'
+  issue_recurrences_menu_caption: 'Herhalingen'
+  project_module_issue_recurring: 'Herhalingen'
+  permission_view_issue_recurrences: 'Herhalingen bekijken'
+  permission_manage_issue_recurrences: 'Herhalingen beheren'
+  warning_renew: '*Waarschuwing!* De herhaling van issue #%{id} kan niet aangemaakt
+    worden: %{errors}.'
+  warning_keep_assignee: '*Waarschuwing!* Het nieuwe issue #%{id} kan niet aan @%{login}
+    toegewezen worden. De standaardregels voor toewijzing gelden.'
+  warning_author: '*Waarschuwing!* De gebruiker %{login} bestaat niet en kan geen auteur
+    zijn van het nieuwe issue #%{id}. De auteur van het oorspronkelijke issue blijft
+    behouden. Kies een bestaande gebruiker in de instellingen van de plugin.'
+  warning_copy_relation: '*Waarschuwing!* De relatie %{relation} kon niet naar issue
+    #%{id} gekopieerd worden: %{errors}.'
+  settings:
+    issue_recurrences:
+      author: 'Auteur van een nieuwe herhaling'
+      author_unchanged: 'de auteur van het oorspronkelijke issue'
+      keep_assignee: 'Toewijzing van de vorige herhaling behouden'
+      keep_assignee_hint: 'indien niet aangevinkt, gelden de standaardregels van Redmine
+        voor toewijzing'
+      journal_mode: 'Notitie toevoegen bij een nieuwe herhaling'
+      journal_mode_hint: 'de notitie komt alleen bij het oorspronkelijke issue (niet bij
+        de nieuwe kopie)'
+      journal_modes:
+        never: 'nooit'
+        always: 'altijd'
+        on_reopen: 'alleen bij heropenen'
+      copy_recurrences: 'Herhalingen meekopiëren met een issue'
+      copy_recurrences_hint: 'geldt zowel voor een gekopieerd issue als voor een
+        gekopieerd project'
+      copy_relation_types: 'Relaties kopiëren naar een nieuwe herhaling'
+      copy_relation_types_hint: 'kies welke soorten relaties van het oorspronkelijke issue
+        naar elke herhaling gekopieerd worden'
+      renew_ahead: 'Herhalingen minstens vooraf aanmaken'
+      renew_ahead_hint: 'geldt voor alle schema''s; een schema dat meer dagen vooraf
+        vraagt, behoudt zijn eigen termijn'
+  issue_recurrences:
+    index:
+      heading: 'Herhalingen'
+      issue: 'Issue'
+      mode: 'Elke'
+      last_recurrence: 'Laatste'
+      next_recurrence: 'Volgende'
+      predicted_recurrence: 'Voorspeld'
+      predicted_creation: 'Aan te maken op'
+      include_subtasks: 'Subtaken?'
+      creation_mode: 'Actie'
+      anchor_mode: 'Op basis van'
+      limit: 'Einde'
+      count: '#'
+      creation_modes:
+        copy_first: 'eerste kopiëren'
+        copy_last: 'laatste kopiëren'
+        reopen: 'heropenen'
+      date_limit: 'tot en met %{date}'
+      count_limit:
+        one: '%{count} herhaling'
+        other: '%{count} herhalingen'
+      anchor_modes:
+        first_issue_fixed: 'eerste issue:'
+        last_issue_fixed: 'laatste issue:'
+        last_issue_flexible: 'sluiten van laatste issue:'
+        last_issue_flexible_on_delay: 'sluiten van laatste issue indien te laat:'
+        last_issue_fixed_after_close: 'laatste issue (na sluiten):'
+        date_fixed_after_close: 'vaste datum (na sluiten):'
+    create:
+      success: 'Herhaling aangemaakt.'
+    update:
+      success: 'Herhaling bijgewerkt.'
+    destroy:
+      success: 'Herhaling verwijderd.'
+  issues:
+    issue_recurrences_hook:
+      recurrences: 'Herhalingen'
+      this_is_recurrence: 'Dit is een herhaling van'
+    recurrences:
+      index:
+        last_recurrence: 'Laatste:'
+        next_recurrence: 'Volgende:'
+        predicted_recurrence: 'Voorspeld:'
+        predicted_creation: 'Aan te maken op:'
+      form:
+        label_action: 'Actie'
+        creation_mode_options:
+          copy_first: 'Dit issue kopiëren'
+          copy_last: 'De laatste herhaling kopiëren'
+          reopen: 'Het issue heropenen'
+        label_every: 'Herhalen elke'
+        label_schedule: 'Volgende herhaling'
+        anchor_mode_groups:
+          fixed: 'Volgens een vast ritme'
+          close_based: 'Nadat het laatste issue gesloten is'
+        anchor_mode_options:
+          first_issue_fixed: 'vast ritme, vanaf de datums van dit issue'
+          last_issue_fixed: 'vast ritme, vanaf de datums van de laatste herhaling'
+          last_issue_flexible: 'na sluiten, vanaf de dag van sluiten'
+          last_issue_flexible_on_delay: 'na sluiten, vanaf de geplande datums, of vanaf de
+            dag van sluiten als dat te laat was'
+          last_issue_fixed_after_close: 'na sluiten, vanaf de geplande datums'
+          date_fixed_after_close: 'na sluiten, vanaf een vaste datum'
+        label_date: 'Datum die herhaald wordt'
+        date_hint: 'de andere datum houdt dezelfde afstand'
+        label_delay: 'Verschuiven met'
+        delay_hint: 'schuift het hele schema op naar later'
+        label_end: 'Eindigt'
+        limit_mode_options:
+          no_limit: 'nooit'
+          date_limit: 'op datum (inbegrepen)'
+          count_limit: 'na aantal herhalingen'
+        label_lead_days: 'Dagen vooraf aanmaken'
+        lead_days_hint: '0 is op de startdatum zelf, of op de verwachte einddatum als er
+          geen startdatum is'
+        created_ahead:
+          one: 'Wordt <b>1 dag</b> vooraf aangemaakt.'
+          other: 'Wordt <b>%{count} dagen</b> vooraf aangemaakt.'
+        creation_modes:
+          copy_first: '<b>Kopieer</b>'
+          copy_last: 'Kopieer <b>de laatste herhaling</b> van'
+          reopen: '<b>Heropen</b>'
+        issue: 'dit issue'
+        include_subtasks:
+          :true: 'inclusief subtaken'
+          :false: 'zonder subtaken'
+        subtasks: 'subtaken'
+        every: 'elke'
+        mode_intervals:
+          daily:
+            one: 'dag'
+            other: 'dagen'
+          daily_wday:
+            one: 'werkdag'
+            other: 'werkdagen'
+          weekly:
+            one: 'week'
+            other: 'weken'
+          monthly_day_from_first:
+            one: 'maand'
+            other: 'maanden'
+          monthly_day_to_last:
+            one: 'maand'
+            other: 'maanden'
+          monthly_dow_from_first:
+            one: 'maand'
+            other: 'maanden'
+          monthly_dow_to_last:
+            one: 'maand'
+            other: 'maanden'
+          monthly_wday_from_first:
+            one: 'maand'
+            other: 'maanden'
+          monthly_wday_to_last:
+            one: 'maand'
+            other: 'maanden'
+          yearly:
+            one: 'jaar'
+            other: 'jaar'
+        mode_descriptions:
+          daily: ''
+          daily_wday: ''
+          weekly: ''
+          monthly_day_from_first: 'op dezelfde dag van de maand'
+          monthly_day_to_last: 'op dezelfde dag vanaf het einde van de maand'
+          monthly_dow_from_first: 'op dezelfde weekdag van de maand'
+          monthly_dow_to_last: 'op dezelfde weekdag vanaf het einde van de maand'
+          monthly_wday_from_first: 'op dezelfde werkdag van de maand'
+          monthly_wday_to_last: 'op dezelfde werkdag vanaf het einde van de maand'
+          yearly: ''
+        mode_modifiers:
+          daily: ''
+          daily_wday: ''
+          weekly: ''
+          monthly_day_from_first: 'op de %{days_from_bom} dag'
+          monthly_day_to_last: 'op de %{days_to_eom} dag vanaf het einde'
+          monthly_dow_from_first: 'op de %{dows_from_bom} %{day_of_week}'
+          monthly_dow_to_last: 'op de %{dows_to_eom} %{day_of_week} vanaf het einde'
+          monthly_wday_from_first: 'op de %{wdays_from_bom} werkdag'
+          monthly_wday_to_last: 'op de %{wdays_to_eom} werkdag vanaf het einde'
+          yearly: ''
+        ordinal: '%{count}e'
+        based_on: 'op basis van de'
+        anchor_modes:
+          first_issue_fixed: 'van dit <b>issue</b>'
+          last_issue_fixed: 'van de <b>laatste herhaling</b>'
+          last_issue_flexible: 'geteld vanaf de <b>sluitdatum van de laatste herhaling</b>'
+          last_issue_flexible_on_delay: 'van de <b>laatste herhaling als die op tijd
+            gesloten is,</b> anders geteld vanaf de sluitdatum'
+          last_issue_fixed_after_close: 'van de <b>laatste herhaling (pas nadat die
+            gesloten is)</b>'
+          date_fixed_after_close: 'geteld vanaf een <b>vaste datum</b> (pas nadat de
+            laatste herhaling gesloten is):'
+        anchor_to_start:
+          :true: '<b>startdatum</b>'
+          :false: '<b>verwachte einddatum</b>'
+        delayed_by: ', verschoven met'
+        delay_modes:
+          days: 'dagen'
+          weeks: 'weken'
+          months: 'maanden'
+          years: 'jaar'
+        delay_intervals:
+          days:
+            one: 'dag'
+            other: 'dagen'
+          weeks:
+            one: 'week'
+            other: 'weken'
+          months:
+            one: 'maand'
+            other: 'maanden'
+        until: 'en herhaal tot'
+        limit_modes:
+          no_limit: '<b>altijd</b>'
+          date_limit: '<b>vaste datum (inbegrepen):</b>'
+          count_limit: '<b>aantal herhalingen</b> bereikt:'
+        recurrence:
+          one: 'herhaling'
+          other: 'herhalingen'
+      preview:
+        created_on: 'Wordt aangemaakt op'
+        reopened_on: 'Wordt heropend op'
+        none: 'Er volgt geen herhaling meer: de limiet is bereikt.'
+        close_based: 'Gaat ervan uit dat het huidige issue vandaag gesloten wordt en elk
+          volgende issue op zijn laatste dag.'

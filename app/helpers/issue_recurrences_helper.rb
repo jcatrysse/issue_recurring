@@ -5,11 +5,11 @@ module IssueRecurrencesHelper
 
   def mode(r)
     s = 'issues.recurrences.form.mode_intervals'
-    "#{r.multiplier} #{l("#{s}.#{r.mode}").pluralize(r.multiplier)}"
+    "#{r.multiplier} #{l("#{s}.#{r.mode}", count: r.multiplier)}"
   end
 
   def creation_mode(r)
-    r.creation_mode.to_s.tr('_', ' ')
+    l("issue_recurrences.index.creation_modes.#{r.creation_mode}")
   end
 
   def anchor_mode(r)
@@ -17,7 +17,7 @@ module IssueRecurrencesHelper
     t = "#{l("issue_recurrences.index.anchor_modes.#{r.anchor_mode}")}" \
       " #{strip_tags(l("#{s}.anchor_to_start.#{r.anchor_to_start}"))}"
     t += r.delay_multiplier > 0 ? " + #{r.delay_multiplier}" \
-      " #{l("#{s}.delay_intervals.#{r.delay_mode}").pluralize(r.delay_multiplier)}" : ''
+      " #{l("#{s}.delay_intervals.#{r.delay_mode}", count: r.delay_multiplier)}" : ''
     t
   end
 
@@ -54,7 +54,9 @@ module IssueRecurrencesHelper
 
   def limit_condition(r)
     return "-" if r.date_limit.nil? && r.count_limit.nil?
-    return "date: #{r.date_limit}" if r.date_limit.present?
-    return "count: #{r.count_limit}" if r.count_limit.present?
+
+    s = 'issue_recurrences.index'
+    return l("#{s}.date_limit", date: format_date(r.date_limit)) if r.date_limit.present?
+    return l("#{s}.count_limit", count: r.count_limit) if r.count_limit.present?
   end
 end

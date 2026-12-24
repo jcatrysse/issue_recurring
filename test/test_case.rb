@@ -13,13 +13,24 @@ module IssueRecurringTestCase
     end
   end
 
+  def self.included(base)
+    super
+    IssueRecurrence.prepend(LentLeadDays)
+  end
+
   # TODO: make changes to Issue, so it will renew on next renew_all
   # def make_renewable(issue)
   # end
 
   # TODO: treat count as all created + reopened issues to simplify testing
   # also: return all reopened and created issues
+  # Runs with the lead time of 'with_early_creation'; the day of creation itself is
+  # tested in test/unit/lead_days_test.rb.
   def renew_all(count=0)
+    with_early_creation { renew_all_when_due(count) }
+  end
+
+  def renew_all_when_due(count=0)
     assert_difference 'Issue.count', count do
       IssueRecurrence.renew_all(true)
     rescue ActiveRecord::RecordInvalid => e
@@ -28,6 +39,40 @@ module IssueRecurringTestCase
       raise e.exception("#{e.message} (#{invalid_records_description(e.record)})")
     end
     count == 1 ? Issue.last : Issue.last(count)
+  end
+
+  # Most tests check which dates the recurrences get. They were written when a
+  # recurrence was created as soon as the date of the previous one had come, or the
+  # issue was closed. Lend each schedule the lead time that has that effect today;
+  # the schedules in the database stay as the test has saved them.
+  def with_early_creation
+    early = {}
+    IssueRecurrence.includes(:issue).map(&:issue).uniq.each do |issue|
+      IssueRecurrence.issue_dates(issue, true).each do |r, dates_list|
+        next unless r.close_based? || previous_date_reached?(r)
+
+        date = dates_list.first[:start] || dates_list.first[:due]
+        early[r.id] = [(date - Date.current).to_i, 0].max
+      end
+    end
+    LentLeadDays.by_id = early
+    yield
+  ensure
+    LentLeadDays.by_id = {}
+  end
+
+  module LentLeadDays
+    mattr_accessor :by_id, default: {}
+
+    def lead_days
+      by_id[id] || super
+    end
+  end
+
+  def previous_date_reached?(recurrence)
+    _, dates = recurrence.base_dates
+    dates = recurrence.advance(-1, **dates) if recurrence.first_issue_fixed?
+    dates && (dates[:start] || dates[:due]) <= Date.current
   end
 
   # Errors of a record and, for an associated record reported as invalid, of

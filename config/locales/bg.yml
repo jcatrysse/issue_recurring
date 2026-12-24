@@ -73,9 +73,6 @@ bg:
       copy_relation_types: 'Копиране на връзките при създаване на повторения'
       copy_relation_types_hint: 'изберете типовете връзки, които да се копират от отправната
         задача към всяко повторение'
-      renew_ahead: 'Renew fixed recurrences ahead for'
-      renew_ahead_hint: 'ensures that the last created recurrence is at least that far
-        into the future (recurrences based on close date are not affected)'
   issue_recurrences:
     index:
       heading: 'Цикличност на задачите'
@@ -124,16 +121,36 @@ bg:
         subtasks: 'подзадачи'
         every: 'всеки/всяка'
         mode_intervals:
-          daily: 'ден'
-          daily_wday: 'работен ден'
-          weekly: 'седмица'
-          monthly_day_from_first: 'месец'
-          monthly_day_to_last: 'месец'
-          monthly_dow_from_first: 'месец'
-          monthly_dow_to_last: 'месец'
-          monthly_wday_from_first: 'месец'
-          monthly_wday_to_last: 'месец'
-          yearly: 'година'
+          daily:
+            one: 'ден'
+            other: 'дена'
+          daily_wday:
+            one: 'работен ден'
+            other: 'работни дена'
+          weekly:
+            one: 'седмица'
+            other: 'седмици'
+          monthly_day_from_first:
+            one: 'месец'
+            other: 'месеца'
+          monthly_day_to_last:
+            one: 'месец'
+            other: 'месеца'
+          monthly_dow_from_first:
+            one: 'месец'
+            other: 'месеца'
+          monthly_dow_to_last:
+            one: 'месец'
+            other: 'месеца'
+          monthly_wday_from_first:
+            one: 'месец'
+            other: 'месеца'
+          monthly_wday_to_last:
+            one: 'месец'
+            other: 'месеца'
+          yearly:
+            one: 'година'
+            other: 'години'
         mode_descriptions:
           daily: ''
           daily_wday: ''
@@ -178,12 +195,20 @@ bg:
           months: 'месеца'
           years: 'year(s)'
         delay_intervals:
-          days: 'ден'
-          weeks: 'седмица'
-          months: 'месец'
+          days:
+            one: 'ден'
+            other: 'дена'
+          weeks:
+            one: 'седмица'
+            other: 'седмици'
+          months:
+            one: 'месец'
+            other: 'месеца'
         until: 'и повтаряне до'
         limit_modes:
           no_limit: '<b>завинаги</b>'
           date_limit: '<b>фиксирана дата (включително):</b>'
           count_limit: '<b>броят на повторенията</b> достигне:'
-        recurrence: 'повторение'
+        recurrence:
+          one: 'повторение'
+          other: 'повторения'

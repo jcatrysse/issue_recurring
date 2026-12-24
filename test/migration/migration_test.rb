@@ -11,6 +11,7 @@ class MigrationsTest < IssueRecurringIntegrationTestCase
   end
 
   def migrate(version)
+    clear_statements
     # Force refresh of schema_migration state
     Redmine::Plugin::Migrator.instance_variable_get(:@all_versions)
       &.delete('issue_recurring')
@@ -18,6 +19,13 @@ class MigrationsTest < IssueRecurringIntegrationTestCase
     ActiveRecord::Migration.suppress_messages do
       Redmine::Plugin.migrate('issue_recurring', version)
     end
+  ensure
+    clear_statements
+  end
+
+  # PostgreSQL refuses a statement prepared when the table had other columns
+  def clear_statements
+    ActiveRecord::Base.connection.clear_cache!
   end
 
   def setup
@@ -95,5 +103,21 @@ class MigrationsTest < IssueRecurringIntegrationTestCase
     assert_not ir1.has_attribute?(:anchor_to_start)
     assert_equal 100, ir2.mode
     assert_not ir2.has_attribute?(:anchor_to_start)
+  end
+
+  # Existing schedules create their next recurrence on the day itself
+  def test_migration_009
+    migrate 8
+    IssueRecurrence.reset_column_information
+    ir = IssueRecurrence.create!(issue_id: @issue1.id, anchor_mode: 0, mode: 100, multiplier: 1)
+    assert_not ir.has_attribute?(:lead_days)
+
+    migrate 9
+    IssueRecurrence.reset_column_information
+    assert_equal 0, IssueRecurrence.find(ir.id).lead_days
+
+    migrate 8
+    IssueRecurrence.reset_column_information
+    assert_not IssueRecurrence.find(ir.id).has_attribute?(:lead_days)
   end
 end

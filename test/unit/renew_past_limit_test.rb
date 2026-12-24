@@ -24,11 +24,11 @@ class RenewPastLimitTest < ActiveSupport::TestCase
     User.current = nil
   end
 
-  # Recurred 5 times already, the last time 5 weeks after the start
+  # Recurred 5 times already, the last time 5 weeks after the start; the next is today
   def recurred(issue, anchor_mode: 'first_issue_fixed', **limit)
-    issue.update_columns(start_date: Date.current - 40, due_date: Date.current - 38)
+    issue.update_columns(start_date: Date.current - 42, due_date: Date.current - 40)
     recurrence = IssueRecurrence.new(issue: issue, mode: :weekly, anchor_mode: anchor_mode, anchor_to_start: true)
-    recurrence.anchor_date = Date.current - 40 if anchor_mode == 'date_fixed_after_close'
+    recurrence.anchor_date = Date.current - 42 if anchor_mode == 'date_fixed_after_close'
     recurrence.save!
     recurrence.update_columns(count: 5)
     unless anchor_mode == 'first_issue_fixed'
@@ -67,10 +67,10 @@ class RenewPastLimitTest < ActiveSupport::TestCase
   def test_dates_up_to_the_limit_stay
     issue = issues(:issue_01)
     recurrence = recurred(issue, count_limit: 6)
-    assert_equal [Date.current + 2], dates(issue, false).pluck(:start)
-    recurrence.update!(count_limit: nil, date_limit: Date.current + 2)
-    assert_equal [Date.current + 2], dates(issue, false).pluck(:start)
-    recurrence.update!(date_limit: Date.current + 1)
+    assert_equal [Date.current], dates(issue, false).pluck(:start)
+    recurrence.update!(count_limit: nil, date_limit: Date.current)
+    assert_equal [Date.current], dates(issue, false).pluck(:start)
+    recurrence.update!(date_limit: Date.current - 1)
     assert_empty dates(issue, false)
   end
 

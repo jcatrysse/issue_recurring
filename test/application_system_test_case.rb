@@ -41,6 +41,8 @@ class IssueRecurringSystemTestCase < ApplicationSystemTestCase
   include IssueRecurring::IssuesHelperPatch
 
   def logout_user
+    # Redmine 7 keeps the link in the menu of the user
+    find('#account .dropdown-trigger').click
     click_link t(:label_logout)
     assert_current_path home_path
     assert_link t(:label_login)
@@ -57,24 +59,27 @@ class IssueRecurringSystemTestCase < ApplicationSystemTestCase
     helper_attrs = {}
     attributes.keys.grep(/_limit$/) { |k| helper_attrs[:limit_mode] = k.to_sym }
 
-    field = first(:field)
-    begin
+    # Selections show and hide the fields that follow: look each one up by its turn
+    assert_selector '#recurrence-form', wait: 5
+    index = 0
+    while (field = all('#recurrence-form [id^=recurrence_]:is(input, select):enabled')[index])
+      index += 1
       id = field[:id].delete_prefix('recurrence_').to_sym
       key = helper_attrs[id] || attributes[id]
       unless key.nil?
         if field.tag_name == 'select'
           helper_method = "#{id}_options".to_sym
-          value = send(helper_method).to_h.invert[key]
+          # The interval is named after the number in front of it
+          args = { mode: '#recurrence_multiplier',
+                   delay_mode: '#recurrence_delay_multiplier' }.slice(id)
+            .values.map { |number| find(number).value.to_i }
+          value = send(helper_method, *args).to_h.invert[key]
           field.select value
         else
           field.fill_in with: key
         end
       end
-      field = field.find(:xpath, 'following-sibling::*[self::input or self::select]',
-                         match: :first)
-    rescue Capybara::ElementNotFound
-      break
-    end while true
+    end
   end
 
   def fill_in_randomly
@@ -116,7 +121,8 @@ class IssueRecurringSystemTestCase < ApplicationSystemTestCase
         fill_in_form attributes
         yield if block_given?
 
-        click_button t(:button_submit)
+        click_button t(:button_add)
+        assert_no_selector '#recurrence-form', wait: 5
       end
 
       recurrence = IssueRecurrence.last
@@ -150,7 +156,8 @@ class IssueRecurringSystemTestCase < ApplicationSystemTestCase
         fill_in_form attributes
         yield if block_given?
 
-        click_button t(:button_submit)
+        click_button t(:button_save)
+        assert_no_selector '#recurrence-form', wait: 5
       end
 
       recurrence.reload

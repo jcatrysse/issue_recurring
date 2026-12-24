@@ -65,7 +65,7 @@ Redmine::Plugin.register :issue_recurring do
       {:issue_recurrences => [:index]},
       read: true
     permission :manage_issue_recurrences,
-      {:issue_recurrences => [:new, :create, :edit, :update, :destroy]},
+      {:issue_recurrences => [:new, :create, :preview, :edit, :update, :destroy]},
       require: :loggedin
   end
   menu :project_menu, :issue_recurrences,

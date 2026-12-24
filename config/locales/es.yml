@@ -39,6 +39,9 @@ es:
               not_after_anchor_date: 'user provided limit date has to be later than the
                 fixed date the recurrence is based on'
   issue_recurrences_menu_caption: 'Recurrencias'
+  project_module_issue_recurring: 'Recurrencias'
+  permission_view_issue_recurrences: 'Ver recurrencias'
+  permission_manage_issue_recurrences: 'Administrar recurrencias'
   # TODO: update translation, previous version saved for reference
   # warning_renew: "*Advertencia!* No se puede renovar recurrencia, issue #%{id}: %{errors}."
   warning_renew: "*Warning!* Can't renew recurrence referring to issue #%{id}: %{errors}."
@@ -69,9 +72,9 @@ es:
       copy_relation_types: 'Copy relations when creating recurrences'
       copy_relation_types_hint: 'select relation types to copy from the reference issue into
         each recurrence'
-      renew_ahead: 'Renew fixed recurrences ahead for'
-      renew_ahead_hint: 'ensures that the last created recurrence is at least that far
-        into the future (recurrences based on close date are not affected)'
+      renew_ahead: 'Crear recurrencias con una antelación mínima de'
+      renew_ahead_hint: 'se aplica a todas las series; una serie que pide más días de
+        antelación conserva los suyos'
   issue_recurrences:
     index:
       heading: 'Recurrencias de petición'
@@ -80,11 +83,20 @@ es:
       last_recurrence: 'Última recurrencia'
       next_recurrence: 'Próxima recurrencia'
       predicted_recurrence: 'Predicted'
+      predicted_creation: 'Se crea el'
       include_subtasks: '¿Subtareas?'
       creation_mode: 'Crear'
       anchor_mode: 'Basada en'
       limit: 'Límite'
       count: '#'
+      creation_modes:
+        copy_first: 'copiar la primera'
+        copy_last: 'copiar la última'
+        reopen: 'reabrir'
+      date_limit: 'hasta %{date}'
+      count_limit:
+        one: '%{count} recurrencia'
+        other: '%{count} recurrencias'
       anchor_modes:
         first_issue_fixed: 'primer petición'
         last_issue_fixed: 'última petición'
@@ -107,7 +119,41 @@ es:
         last_recurrence: 'Última:'
         next_recurrence: 'Próxima:'
         predicted_recurrence: 'Predicted:'
+        predicted_creation: 'Se creará el:'
       form:
+        label_action: 'Acción'
+        creation_mode_options:
+          copy_first: 'Copiar esta petición'
+          copy_last: 'Copiar la última recurrencia'
+          reopen: 'Reabrir la petición'
+        label_every: 'Repetir cada'
+        label_schedule: 'Próxima recurrencia'
+        anchor_mode_groups:
+          fixed: 'Con un ritmo fijo'
+          close_based: 'Después de cerrar la última petición'
+        anchor_mode_options:
+          first_issue_fixed: 'ritmo fijo, desde las fechas de esta petición'
+          last_issue_fixed: 'ritmo fijo, desde las fechas de la última recurrencia'
+          last_issue_flexible: 'después de cerrar, desde el día del cierre'
+          last_issue_flexible_on_delay: 'después de cerrar, desde las fechas previstas, o
+            desde el día del cierre si es tarde'
+          last_issue_fixed_after_close: 'después de cerrar, desde las fechas previstas'
+          date_fixed_after_close: 'después de cerrar, desde una fecha fija'
+        label_date: 'Fecha que se repite'
+        date_hint: 'la otra fecha mantiene la misma distancia'
+        label_delay: 'Desplazar'
+        delay_hint: 'retrasa toda la serie'
+        label_end: 'Termina'
+        limit_mode_options:
+          no_limit: 'nunca'
+          date_limit: 'en la fecha (incluida)'
+          count_limit: 'después de un número de recurrencias'
+        label_lead_days: 'Días de antelación'
+        lead_days_hint: '0 es la misma fecha de inicio, o la fecha fin si no hay fecha de
+          inicio'
+        created_ahead:
+          one: 'Se crea <b>1 día</b> antes.'
+          other: 'Se crea <b>%{count} días</b> antes.'
         creation_modes:
           copy_first: '<b>Copiar</b>'
           copy_last: 'Copiar <b>última recurrencia</b> de'
@@ -119,16 +165,36 @@ es:
         subtasks: 'subtareas'
         every: 'cada'
         mode_intervals:
-          daily: 'día'
-          daily_wday: 'día laboral'
-          weekly: 'semana'
-          monthly_day_from_first: 'mes'
-          monthly_day_to_last: 'mes'
-          monthly_dow_from_first: 'mes'
-          monthly_dow_to_last: 'mes'
-          monthly_wday_from_first: 'mes'
-          monthly_wday_to_last: 'mes'
-          yearly: 'año'
+          daily:
+            one: 'día'
+            other: 'días'
+          daily_wday:
+            one: 'día laboral'
+            other: 'días laborales'
+          weekly:
+            one: 'semana'
+            other: 'semanas'
+          monthly_day_from_first:
+            one: 'mes'
+            other: 'meses'
+          monthly_day_to_last:
+            one: 'mes'
+            other: 'meses'
+          monthly_dow_from_first:
+            one: 'mes'
+            other: 'meses'
+          monthly_dow_to_last:
+            one: 'mes'
+            other: 'meses'
+          monthly_wday_from_first:
+            one: 'mes'
+            other: 'meses'
+          monthly_wday_to_last:
+            one: 'mes'
+            other: 'meses'
+          yearly:
+            one: 'año'
+            other: 'años'
         mode_descriptions:
           daily: ''
           daily_wday: ''
@@ -173,12 +239,26 @@ es:
           months: 'mes(es)'
           years: 'year(s)'
         delay_intervals:
-          days: 'día'
-          weeks: 'semana'
-          months: 'mes'
+          days:
+            one: 'día'
+            other: 'días'
+          weeks:
+            one: 'semana'
+            other: 'semanas'
+          months:
+            one: 'mes'
+            other: 'meses'
         until: 'y repetir hasta'
         limit_modes:
           no_limit: '<b>siempre</b>'
           date_limit: '<b>fecha fija (incluída):</b>'
           count_limit: '<b>número de recurrencias</b> alcance:'
-        recurrence: 'recurrencia'
+        recurrence:
+          one: 'recurrencia'
+          other: 'recurrencias'
+      preview:
+        created_on: 'Se crea el'
+        reopened_on: 'Se reabre el'
+        none: 'No hay más recurrencias: se ha alcanzado el límite.'
+        close_based: 'Supone que la petición actual se cierra hoy y cada una de las siguientes
+          en su último día.'

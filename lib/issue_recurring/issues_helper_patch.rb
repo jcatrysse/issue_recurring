@@ -16,9 +16,9 @@ module IssueRecurring
     end
 
     def creation_mode_options
-      translations = t("#{TRANSLATION_ROOT}.creation_modes")
+      translations = t("#{TRANSLATION_ROOT}.creation_mode_options")
       IssueRecurrence.creation_modes.map do |k,v|
-        [strip_tags(translations[k.to_sym]), k.to_sym]
+        [translations[k.to_sym], k.to_sym]
       end
     end
 
@@ -28,11 +28,10 @@ module IssueRecurring
       end
     end
 
-    def mode_options
-      intervals = t("#{TRANSLATION_ROOT}.mode_intervals")
+    def mode_options(count=2)
       descriptions = t("#{TRANSLATION_ROOT}.mode_descriptions")
       IssueRecurrence.modes.map do |k,v|
-        mode = "#{intervals[k.to_sym]}(s)"
+        mode = t("#{TRANSLATION_ROOT}.mode_intervals.#{k}", count: count)
         mode += ", #{descriptions[k.to_sym]}" unless descriptions[k.to_sym].empty?
         [strip_tags(mode), k.to_sym]
       end
@@ -40,13 +39,21 @@ module IssueRecurring
 
     def anchor_mode_options
       IssueRecurrence.anchor_modes.map do |k,v|
-        [strip_tags(t("#{TRANSLATION_ROOT}.anchor_modes.#{k}")), k.to_sym]
+        [t("#{TRANSLATION_ROOT}.anchor_mode_options.#{k}"), k.to_sym]
       end
+    end
+
+    # The same options in two groups: a fixed rhythm or waiting for the last issue
+    def grouped_anchor_mode_options(recurrence)
+      fixed, close_based = anchor_mode_options.partition { |_, k| k.end_with?('_issue_fixed') }
+      groups = {t("#{TRANSLATION_ROOT}.anchor_mode_groups.fixed") => fixed,
+                t("#{TRANSLATION_ROOT}.anchor_mode_groups.close_based") => close_based}
+      grouped_options_for_select(groups, recurrence.anchor_mode)
     end
 
     def anchor_to_start_options
       [true, false].map do |v|
-        [strip_tags(t("#{TRANSLATION_ROOT}.anchor_to_start.#{v}")), v]
+        [t(v ? :field_start_date : :field_due_date), v]
       end
     end
 
@@ -57,15 +64,14 @@ module IssueRecurring
       disabled
     end
 
-    def delay_mode_options
-      translations = t("#{TRANSLATION_ROOT}.delay_modes")
+    def delay_mode_options(count=2)
       IssueRecurrence.delay_modes.map do |k,v|
-        [strip_tags(translations[k.to_sym]), k.to_sym]
+        [t("#{TRANSLATION_ROOT}.delay_intervals.#{k}", count: count), k.to_sym]
       end
     end
 
     def limit_mode_options
-      t("#{TRANSLATION_ROOT}.limit_modes").map { |k,v| [strip_tags(v), k] }
+      t("#{TRANSLATION_ROOT}.limit_mode_options").map { |k,v| [v, k] }
     end
 
     def last_recurrence(r, intro=true)
@@ -79,7 +85,9 @@ module IssueRecurring
     end
 
     def format_dates(dates_list)
-      dates_str = dates_list.map { |dates| "#{dates[:start]} - #{dates[:due]}" }.join(", ")
+      dates_str = dates_list.map do |dates|
+        [dates[:start], dates[:due]].compact.map { |date| format_date(date) }.join(' - ')
+      end.join(", ")
       dates_str.empty? ? '-' : dates_str
     end
 
@@ -89,6 +97,13 @@ module IssueRecurring
 
     def predicted_recurrences(dates_list, intro=true)
       "#{"#{t '.predicted_recurrence'} " if intro}#{format_dates(dates_list)}".html_safe
+    end
+
+    # Day the predicted recurrence is going to be created
+    def predicted_creation_date(recurrence, dates_list)
+      return if dates_list.empty?
+
+      format_date([recurrence.creation_date(dates_list.first), Date.current].max)
     end
 
     def edit_button(r)

@@ -33,6 +33,9 @@ en:
               not_after_anchor_date: 'user provided limit date has to be later than the
                 fixed date the recurrence is based on'
   issue_recurrences_menu_caption: 'Issue recurrences'
+  project_module_issue_recurring: 'Issue recurring'
+  permission_view_issue_recurrences: 'View issue recurrences'
+  permission_manage_issue_recurrences: 'Manage issue recurrences'
   warning_renew: "*Warning!* Can't renew recurrence referring to issue #%{id}: %{errors}."
   warning_keep_assignee: "*Warning!* Can't assign newly recurred issue #%{id} to @%{login}.
     Default assignment rules will apply."
@@ -59,9 +62,9 @@ en:
       copy_relation_types: 'Copy relations when creating recurrences'
       copy_relation_types_hint: 'select relation types to copy from the reference issue into
         each recurrence'
-      renew_ahead: 'Renew fixed recurrences ahead for'
-      renew_ahead_hint: 'ensures that the last created recurrence is at least that far
-        into the future (recurrences based on close date are not affected)'
+      renew_ahead: 'Create recurrences ahead by at least'
+      renew_ahead_hint: 'applies to all schedules; a schedule that asks for more days
+        ahead keeps its own'
   issue_recurrences:
     index:
       heading: 'Issue recurrences'
@@ -70,11 +73,20 @@ en:
       last_recurrence: 'Last'
       next_recurrence: 'Next'
       predicted_recurrence: 'Predicted'
+      predicted_creation: 'Created on'
       include_subtasks: 'Subtasks?'
       creation_mode: 'Create'
       anchor_mode: 'Based on'
       limit: 'Limit'
       count: '#'
+      creation_modes:
+        copy_first: 'copy first'
+        copy_last: 'copy last'
+        reopen: 'reopen'
+      date_limit: 'until %{date}'
+      count_limit:
+        one: '%{count} recurrence'
+        other: '%{count} recurrences'
       anchor_modes:
         first_issue_fixed: 'first issue'
         last_issue_fixed: 'last issue'
@@ -97,7 +109,41 @@ en:
         last_recurrence: 'Last:'
         next_recurrence: 'Next:'
         predicted_recurrence: 'Predicted:'
+        predicted_creation: 'To be created on:'
       form:
+        label_action: 'Action'
+        creation_mode_options:
+          copy_first: 'Copy this issue'
+          copy_last: 'Copy the last recurrence'
+          reopen: 'Reopen the issue'
+        label_every: 'Repeat every'
+        label_schedule: 'Next recurrence'
+        anchor_mode_groups:
+          fixed: 'On a fixed schedule'
+          close_based: 'After the last issue is closed'
+        anchor_mode_options:
+          first_issue_fixed: 'fixed rhythm, from the dates of this issue'
+          last_issue_fixed: 'fixed rhythm, from the dates of the last recurrence'
+          last_issue_flexible: 'after closing, from the day it is closed'
+          last_issue_flexible_on_delay: 'after closing, from its planned dates, or from
+            the day it is closed if that is late'
+          last_issue_fixed_after_close: 'after closing, from its planned dates'
+          date_fixed_after_close: 'after closing, from a fixed date'
+        label_date: 'Date to repeat'
+        date_hint: 'the other date keeps the same distance'
+        label_delay: 'Shift by'
+        delay_hint: 'moves the whole schedule later'
+        label_end: 'Ends'
+        limit_mode_options:
+          no_limit: 'never'
+          date_limit: 'on date (inclusive)'
+          count_limit: 'after number of recurrences'
+        label_lead_days: 'Days ahead'
+        lead_days_hint: '0 is on the start date itself, or on the due date without a start
+          date'
+        created_ahead:
+          one: 'Created <b>1 day</b> ahead.'
+          other: 'Created <b>%{count} days</b> ahead.'
         creation_modes:
           copy_first: '<b>Copy</b>'
           copy_last: 'Copy <b>last recurrence</b> of'
@@ -109,16 +155,36 @@ en:
         subtasks: 'subtasks'
         every: 'every'
         mode_intervals:
-          daily: 'day'
-          daily_wday: 'working day'
-          weekly: 'week'
-          monthly_day_from_first: 'month'
-          monthly_day_to_last: 'month'
-          monthly_dow_from_first: 'month'
-          monthly_dow_to_last: 'month'
-          monthly_wday_from_first: 'month'
-          monthly_wday_to_last: 'month'
-          yearly: 'year'
+          daily:
+            one: 'day'
+            other: 'days'
+          daily_wday:
+            one: 'working day'
+            other: 'working days'
+          weekly:
+            one: 'week'
+            other: 'weeks'
+          monthly_day_from_first:
+            one: 'month'
+            other: 'months'
+          monthly_day_to_last:
+            one: 'month'
+            other: 'months'
+          monthly_dow_from_first:
+            one: 'month'
+            other: 'months'
+          monthly_dow_to_last:
+            one: 'month'
+            other: 'months'
+          monthly_wday_from_first:
+            one: 'month'
+            other: 'months'
+          monthly_wday_to_last:
+            one: 'month'
+            other: 'months'
+          yearly:
+            one: 'year'
+            other: 'years'
         mode_descriptions:
           daily: ''
           daily_wday: ''
@@ -162,12 +228,26 @@ en:
           months: 'month(s)'
           years: 'year(s)'
         delay_intervals:
-          days: 'day'
-          weeks: 'week'
-          months: 'month'
+          days:
+            one: 'day'
+            other: 'days'
+          weeks:
+            one: 'week'
+            other: 'weeks'
+          months:
+            one: 'month'
+            other: 'months'
         until: 'and repeat until'
         limit_modes:
           no_limit: '<b>forever</b>'
           date_limit: '<b>fixed date (inclusive):</b>'
           count_limit: '<b>number of recurrences</b> reaches:'
-        recurrence: 'recurrence'
+        recurrence:
+          one: 'recurrence'
+          other: 'recurrences'
+      preview:
+        created_on: 'Created on'
+        reopened_on: 'Reopened on'
+        none: 'No recurrence follows: the limit has been reached.'
+        close_based: 'Assumes that the current issue is closed today and each following one
+          on its last day.'

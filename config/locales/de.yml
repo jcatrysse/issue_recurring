@@ -1,0 +1,258 @@
+# German strings go here for Rails i18n
+de:
+  field_recurrence_of: 'Wiederholung von'
+  activerecord:
+    errors:
+      models:
+        issue_recurrence:
+          attributes:
+            issue:
+              insufficient_privileges: 'Sie haben nicht die nötigen Rechte, um die
+                Wiederholungen dieses Tickets zu bearbeiten'
+            anchor_mode:
+              delay_requires_fixed_anchor: 'eine Wiederholung auf Basis des Schließdatums
+                kann nicht verschoben werden'
+              blank_issue_dates_require_reopen: 'eine Wiederholung auf Basis der Daten des
+                Tickets oder der letzten Wiederholung ist nicht möglich, wenn beide Daten
+                (Beginn und Abgabedatum) leer sind'
+              reopen_requires_close_date_based: 'nur Wiederholungen, die auf das Schließen
+                warten, können das Ticket wieder öffnen'
+            creation_mode:
+              only_one_reopen: 'nur eine Wiederholung kann das Ticket auf Basis des
+                Schließdatums wieder öffnen'
+              derived_dates_reopen_requires_subtasks: 'das Ticket kann nicht ohne
+                untergeordnete Tickets wieder geöffnet werden, wenn Beginn und Abgabedatum
+                von diesen stammen (siehe Administration -> Konfiguration -> Tickets ->
+                Eigenschaften übergeordneter Tickets)'
+            anchor_to_start:
+              start_mode_requires_date: 'eine Wiederholung auf Basis des Beginns ist für
+                ein Ticket ohne Beginn nicht möglich'
+              due_mode_requires_date: 'eine Wiederholung auf Basis des Abgabedatums ist
+                für ein Ticket ohne Abgabedatum nicht möglich'
+            date_limit:
+              not_in_future: 'das Enddatum der Wiederholung muss in der Zukunft liegen'
+              not_after_anchor_date: 'das Enddatum muss nach dem festen Datum liegen, auf
+                dem die Wiederholung basiert'
+  issue_recurrences_menu_caption: 'Wiederholungen'
+  project_module_issue_recurring: 'Wiederholungen'
+  permission_view_issue_recurrences: 'Wiederholungen anzeigen'
+  permission_manage_issue_recurrences: 'Wiederholungen verwalten'
+  warning_renew: '*Warnung!* Die Wiederholung von Ticket #%{id} kann nicht angelegt
+    werden: %{errors}.'
+  warning_keep_assignee: '*Warnung!* Das neue Ticket #%{id} kann @%{login} nicht
+    zugewiesen werden. Es gelten die Standardregeln für die Zuweisung.'
+  warning_author: '*Warnung!* Der Benutzer %{login} existiert nicht und kann nicht Autor
+    des neuen Tickets #%{id} sein. Der Autor des ursprünglichen Tickets bleibt erhalten.
+    Bitte wählen Sie in der Plugin-Konfiguration einen vorhandenen Benutzer.'
+  warning_copy_relation: '*Warnung!* Die Beziehung %{relation} konnte nicht in Ticket
+    #%{id} kopiert werden: %{errors}.'
+  settings:
+    issue_recurrences:
+      author: 'Autor einer neuen Wiederholung'
+      author_unchanged: 'der Autor des ursprünglichen Tickets'
+      keep_assignee: 'Zuweisung der vorherigen Wiederholung beibehalten'
+      keep_assignee_hint: 'wenn nicht aktiviert, gelten die Standardregeln von Redmine für
+        die Zuweisung'
+      journal_mode: 'Kommentar bei einer neuen Wiederholung hinzufügen'
+      journal_mode_hint: 'der Kommentar wird nur beim ursprünglichen Ticket hinzugefügt
+        (nicht bei der neuen Kopie)'
+      journal_modes:
+        never: 'nie'
+        always: 'immer'
+        on_reopen: 'nur beim Wiederöffnen'
+      copy_recurrences: 'Wiederholungen mit dem Ticket kopieren'
+      copy_recurrences_hint: 'gilt für ein kopiertes Ticket ebenso wie für ein kopiertes
+        Projekt'
+      copy_relation_types: 'Beziehungen in eine neue Wiederholung kopieren'
+      copy_relation_types_hint: 'wählen Sie, welche Arten von Beziehungen des
+        ursprünglichen Tickets in jede Wiederholung kopiert werden'
+      renew_ahead: 'Wiederholungen mindestens im Voraus anlegen'
+      renew_ahead_hint: 'gilt für alle Wiederholungen; eine Wiederholung, die mehr Tage im
+        Voraus verlangt, behält ihre eigene Frist'
+  issue_recurrences:
+    index:
+      heading: 'Wiederholungen'
+      issue: 'Ticket'
+      mode: 'Alle'
+      last_recurrence: 'Letzte'
+      next_recurrence: 'Nächste'
+      predicted_recurrence: 'Voraussichtlich'
+      predicted_creation: 'Wird angelegt am'
+      include_subtasks: 'Untergeordnete Tickets?'
+      creation_mode: 'Aktion'
+      anchor_mode: 'Basiert auf'
+      limit: 'Ende'
+      count: '#'
+      creation_modes:
+        copy_first: 'erstes kopieren'
+        copy_last: 'letztes kopieren'
+        reopen: 'wieder öffnen'
+      date_limit: 'bis %{date}'
+      count_limit:
+        one: '%{count} Wiederholung'
+        other: '%{count} Wiederholungen'
+      anchor_modes:
+        first_issue_fixed: 'erstes Ticket:'
+        last_issue_fixed: 'letztes Ticket:'
+        last_issue_flexible: 'Schließen des letzten Tickets:'
+        last_issue_flexible_on_delay: 'Schließen des letzten Tickets bei Verspätung:'
+        last_issue_fixed_after_close: 'letztes Ticket (nach dem Schließen):'
+        date_fixed_after_close: 'festes Datum (nach dem Schließen):'
+    create:
+      success: 'Wiederholung angelegt.'
+    update:
+      success: 'Wiederholung aktualisiert.'
+    destroy:
+      success: 'Wiederholung gelöscht.'
+  issues:
+    issue_recurrences_hook:
+      recurrences: 'Wiederholungen'
+      this_is_recurrence: 'Dies ist eine Wiederholung von'
+    recurrences:
+      index:
+        last_recurrence: 'Letzte:'
+        next_recurrence: 'Nächste:'
+        predicted_recurrence: 'Voraussichtlich:'
+        predicted_creation: 'Wird angelegt am:'
+      form:
+        label_action: 'Aktion'
+        creation_mode_options:
+          copy_first: 'Dieses Ticket kopieren'
+          copy_last: 'Die letzte Wiederholung kopieren'
+          reopen: 'Das Ticket wieder öffnen'
+        label_every: 'Wiederholen alle'
+        label_schedule: 'Nächste Wiederholung'
+        anchor_mode_groups:
+          fixed: 'In festem Rhythmus'
+          close_based: 'Nachdem das letzte Ticket geschlossen ist'
+        anchor_mode_options:
+          first_issue_fixed: 'fester Rhythmus, ab den Daten dieses Tickets'
+          last_issue_fixed: 'fester Rhythmus, ab den Daten der letzten Wiederholung'
+          last_issue_flexible: 'nach dem Schließen, ab dem Tag des Schließens'
+          last_issue_flexible_on_delay: 'nach dem Schließen, ab den geplanten Daten, bei
+            Verspätung ab dem Tag des Schließens'
+          last_issue_fixed_after_close: 'nach dem Schließen, ab den geplanten Daten'
+          date_fixed_after_close: 'nach dem Schließen, ab einem festen Datum'
+        label_date: 'Datum, das wiederholt wird'
+        date_hint: 'das andere Datum behält den gleichen Abstand'
+        label_delay: 'Verschieben um'
+        delay_hint: 'verschiebt die ganze Reihe nach hinten'
+        label_end: 'Endet'
+        limit_mode_options:
+          no_limit: 'nie'
+          date_limit: 'am Datum (einschließlich)'
+          count_limit: 'nach Anzahl Wiederholungen'
+        label_lead_days: 'Tage im Voraus anlegen'
+        lead_days_hint: '0 ist am Beginn selbst, oder am Abgabedatum, wenn es keinen
+          Beginn gibt'
+        created_ahead:
+          one: 'Wird <b>1 Tag</b> im Voraus angelegt.'
+          other: 'Wird <b>%{count} Tage</b> im Voraus angelegt.'
+        creation_modes:
+          copy_first: '<b>Kopieren</b>:'
+          copy_last: '<b>Letzte Wiederholung</b> kopieren:'
+          reopen: '<b>Wieder öffnen</b>:'
+        issue: 'dieses Ticket'
+        include_subtasks:
+          :true: 'mit untergeordneten Tickets'
+          :false: 'ohne untergeordnete Tickets'
+        subtasks: 'untergeordnete Tickets'
+        every: 'alle'
+        mode_intervals:
+          daily:
+            one: 'Tag'
+            other: 'Tage'
+          daily_wday:
+            one: 'Arbeitstag'
+            other: 'Arbeitstage'
+          weekly:
+            one: 'Woche'
+            other: 'Wochen'
+          monthly_day_from_first:
+            one: 'Monat'
+            other: 'Monate'
+          monthly_day_to_last:
+            one: 'Monat'
+            other: 'Monate'
+          monthly_dow_from_first:
+            one: 'Monat'
+            other: 'Monate'
+          monthly_dow_to_last:
+            one: 'Monat'
+            other: 'Monate'
+          monthly_wday_from_first:
+            one: 'Monat'
+            other: 'Monate'
+          monthly_wday_to_last:
+            one: 'Monat'
+            other: 'Monate'
+          yearly:
+            one: 'Jahr'
+            other: 'Jahre'
+        mode_descriptions:
+          daily: ''
+          daily_wday: ''
+          weekly: ''
+          monthly_day_from_first: 'am gleichen Tag des Monats'
+          monthly_day_to_last: 'am gleichen Tag vom Monatsende'
+          monthly_dow_from_first: 'am gleichen Wochentag des Monats'
+          monthly_dow_to_last: 'am gleichen Wochentag vom Monatsende'
+          monthly_wday_from_first: 'am gleichen Arbeitstag des Monats'
+          monthly_wday_to_last: 'am gleichen Arbeitstag vom Monatsende'
+          yearly: ''
+        mode_modifiers:
+          daily: ''
+          daily_wday: ''
+          weekly: ''
+          monthly_day_from_first: 'am %{days_from_bom} Tag'
+          monthly_day_to_last: 'am %{days_to_eom} Tag vom Monatsende'
+          monthly_dow_from_first: 'am %{dows_from_bom} %{day_of_week}'
+          monthly_dow_to_last: 'am %{dows_to_eom} %{day_of_week} vom Monatsende'
+          monthly_wday_from_first: 'am %{wdays_from_bom} Arbeitstag'
+          monthly_wday_to_last: 'am %{wdays_to_eom} Arbeitstag vom Monatsende'
+          yearly: ''
+        ordinal: '%{count}.'
+        based_on: 'auf Basis:'
+        anchor_modes:
+          first_issue_fixed: 'dieses <b>Tickets</b>'
+          last_issue_fixed: 'der <b>letzten Wiederholung</b>'
+          last_issue_flexible: 'gezählt ab dem <b>Schließdatum der letzten Wiederholung</b>'
+          last_issue_flexible_on_delay: 'der <b>letzten Wiederholung, wenn sie rechtzeitig
+            geschlossen wurde,</b> sonst gezählt ab dem Schließdatum'
+          last_issue_fixed_after_close: 'der <b>letzten Wiederholung (erst nach dem
+            Schließen)</b>'
+          date_fixed_after_close: 'gezählt ab einem <b>festen Datum</b> (erst nach dem
+            Schließen der letzten Wiederholung):'
+        anchor_to_start:
+          :true: '<b>Beginn</b>'
+          :false: '<b>Abgabedatum</b>'
+        delayed_by: ', verschoben um'
+        delay_modes:
+          days: 'Tage'
+          weeks: 'Wochen'
+          months: 'Monate'
+          years: 'Jahre'
+        delay_intervals:
+          days:
+            one: 'Tag'
+            other: 'Tage'
+          weeks:
+            one: 'Woche'
+            other: 'Wochen'
+          months:
+            one: 'Monat'
+            other: 'Monate'
+        until: 'und wiederholen bis'
+        limit_modes:
+          no_limit: '<b>unbegrenzt</b>'
+          date_limit: '<b>festes Datum (einschließlich):</b>'
+          count_limit: '<b>Anzahl Wiederholungen</b> erreicht:'
+        recurrence:
+          one: 'Wiederholung'
+          other: 'Wiederholungen'
+      preview:
+        created_on: 'Wird angelegt am'
+        reopened_on: 'Wird wieder geöffnet am'
+        none: 'Es folgt keine Wiederholung mehr: Das Limit ist erreicht.'
+        close_based: 'Nimmt an, dass das aktuelle Ticket heute geschlossen wird und jedes
+          folgende an seinem letzten Tag.'

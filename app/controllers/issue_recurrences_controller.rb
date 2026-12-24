@@ -2,7 +2,7 @@ class IssueRecurrencesController < ApplicationController
   include LoadIssueRecurrences
 
   before_action :find_project, only: [:index]
-  before_action :find_issue, only: [:new, :create]
+  before_action :find_issue, only: [:new, :create, :preview]
   before_action :find_recurrence, only: [:edit, :update, :destroy]
   before_action :authorize
 
@@ -29,6 +29,23 @@ class IssueRecurrencesController < ApplicationController
     raise Unauthorized if @recurrence.errors.added?(:issue, :insufficient_privileges)
     load_issue_recurrences(reload: true)
     flash.now[:notice] = t('.success')
+  end
+
+  # Next recurrences of the form as filled in, nothing is saved
+  def preview
+    @recurrence = if params[:recurrence_id].present?
+                    @issue.recurrences.find(params[:recurrence_id])
+                  else
+                    IssueRecurrence.new(issue: @issue)
+                  end
+    @recurrence.assign_attributes(recurrence_params)
+    valid = @recurrence.valid?
+    raise Unauthorized if @recurrence.errors.added?(:issue, :insufficient_privileges)
+
+    @upcoming = @recurrence.upcoming if valid
+    render partial: 'issues/recurrences/preview'
+  rescue ActiveRecord::RecordNotFound
+    render_404
   end
 
   def edit
@@ -63,6 +80,7 @@ class IssueRecurrencesController < ApplicationController
       :anchor_date,
       :delay_multiplier,
       :delay_mode,
+      :lead_days,
       :date_limit,
       :count_limit
     )

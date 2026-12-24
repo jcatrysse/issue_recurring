@@ -44,6 +44,7 @@ class IssueRecurrence < ActiveRecord::Base
 
   JOURNAL_MODES = [:never, :always, :on_reopen]
   AHEAD_MODES = [:days, :weeks, :months, :years]
+  MAX_LEAD_DAYS = 3660
 
   # Don't check privileges on :renew
   validate on: [:create, :update] do
@@ -110,6 +111,8 @@ class IssueRecurrence < ActiveRecord::Base
   validates :multiplier, numericality: {greater_than: 0, only_integer: true}
   validates :delay_mode, inclusion: delay_modes.keys
   validates :delay_multiplier, numericality: {greater_than_or_equal_to: 0, only_integer: true}
+  validates :lead_days, numericality: {only_integer: true, in: 0..MAX_LEAD_DAYS},
+    on: [:create, :update]
   validates :include_subtasks, inclusion: [true, false]
   validates :date_limit, absence: {if: -> { count_limit.present? } }
   validate if: -> { date_limit.present? && date_fixed_after_close? } do
@@ -164,13 +167,13 @@ class IssueRecurrence < ActiveRecord::Base
       unless date.nil?
         days_to_eom = (date.end_of_month.mday - date.mday + 1).to_i
         values = {
-          days_from_bom: date.mday.ordinalize,
-          days_to_eom: days_to_eom.ordinalize,
-          day_of_week: date.strftime("%A"),
-          dows_from_bom: ((date.mday - 1) / 7 + 1).ordinalize,
-          dows_to_eom: ((days_to_eom - 1) / 7 + 1).ordinalize,
-          wdays_from_bom: (working_days(date.beginning_of_month, date) + 1).ordinalize,
-          wdays_to_eom: (working_days(date, date.end_of_month) + 1).ordinalize
+          days_from_bom: ordinal(date.mday),
+          days_to_eom: ordinal(days_to_eom),
+          day_of_week: day_name(date.cwday),
+          dows_from_bom: ordinal((date.mday - 1) / 7 + 1),
+          dows_to_eom: ordinal((days_to_eom - 1) / 7 + 1),
+          wdays_from_bom: ordinal(working_days(date.beginning_of_month, date) + 1),
+          wdays_to_eom: ordinal(working_days(date, date.end_of_month) + 1)
         }
         ref_description = " #{l("#{s}.mode_modifiers.#{self.mode}", values)}"
       end
@@ -178,27 +181,29 @@ class IssueRecurrence < ActiveRecord::Base
 
     delay_info = self.delay_multiplier > 0 ?
       "#{l("#{s}.delayed_by")} <b>#{self.delay_multiplier}" \
-      " #{l("#{s}.delay_intervals.#{self.delay_mode}").pluralize(self.delay_multiplier)}" \
+      " #{l("#{s}.delay_intervals.#{self.delay_mode}", count: self.delay_multiplier)}" \
       "</b>" : ''
 
     count_limit_info = self.count_limit.present? ? " #{"<b>#{self.count_limit}" \
-        " #{l("#{s}.recurrence").pluralize(self.count_limit)}</b>."}" : ''
+        " #{l("#{s}.recurrence", count: self.count_limit)}</b>."}" : ''
+    # Follows the limit, that ends the sentence
+    count_limit_info += " #{l("#{s}.created_ahead", count: self.lead_days)}" if self.lead_days > 0
 
     "#{l("#{s}.creation_modes.#{self.creation_mode}")}" \
       " #{l("#{s}.issue")}" \
       " <b>#{l("#{s}.include_subtasks.true") if self.include_subtasks}</b>" \
       " #{l("#{s}.every")}" \
       " <b>#{self.multiplier}" \
-      " #{l("#{s}.mode_intervals.#{self.mode}").pluralize(self.multiplier)}</b>," \
+      " #{l("#{s}.mode_intervals.#{self.mode}", count: self.multiplier)}</b>," \
       "#{ref_description}" \
       " #{l("#{s}.based_on")}" \
       " #{l("#{s}.anchor_to_start.#{self.anchor_to_start}")}" \
       " #{l("#{s}.anchor_modes.#{self.anchor_mode}", ref_dates)}" \
-      "#{" <b>#{self.anchor_date}</b>" if self.anchor_date.present?}" \
+      "#{" <b>#{format_date(self.anchor_date)}</b>" if self.anchor_date.present?}" \
       "#{delay_info}" \
       "#{"." if self.date_limit.nil? && self.count_limit.nil?}" \
       " #{l("#{s}.until") if self.date_limit.present? || self.count_limit.present?}" \
-      " #{"<b>#{self.date_limit}</b>." if self.date_limit.present?}" \
+      " #{"<b>#{format_date(self.date_limit)}</b>." if self.date_limit.present?}" \
       "#{count_limit_info}".html_safe
   end
 
@@ -213,10 +218,11 @@ class IssueRecurrence < ActiveRecord::Base
       end
   end
 
+  # Attributes are shared with 'other' until super has copied them.
   def initialize_dup(other)
+    super
     self.last_issue = nil
     self.count = 0
-    super
   end
 
   # TODO: make methods private as appropriate
@@ -543,22 +549,54 @@ class IssueRecurrence < ActiveRecord::Base
     [ref_issue, ref_dates]
   end
 
-  # Estimate future recurrence dates.
-  # Returns first 3 dates and last date if recurrence limited.
-  #def estimate_schedule
-  #  schedule = []
-  #  saved_count = self.count
-  #
-  #  begin
-  #    dates = self.next_dates
-  #    schedule << dates if dates.present?
-  #    self.count += 1
-  #  end while dates.present? &&
-  #    ((self.date_limit || self.count_limit).present? || (self.count - saved_count < 3))
-  #
-  #  self.count = saved_count
-  #  schedule
-  #end
+  # First day on which 'renew_all' creates the recurrence with given dates: lead_days
+  # before its start (or due) date, or earlier if the plugin settings say so.
+  def creation_date(dates)
+    date = dates[:start] || dates[:due]
+    settings = Setting.plugin_issue_recurring
+    [date - self.lead_days,
+     date - settings[:ahead_multiplier].send(settings[:ahead_mode])].min
+  end
+
+  # Return next recurrences, at most 'limit', as they are going to be created: dates
+  # with the day of creation as :created. The future of close based schedules depends
+  # on when issues are closed; assume today for an open one and the last day of each
+  # recurrence that follows.
+  def upcoming(limit=5)
+    schedule = self.dup
+    schedule.issue = self.issue
+    schedule.last_issue = self.last_issue
+    schedule.count = self.count
+
+    ref_issue, = schedule.base_dates
+    closed_date = Date.current
+    closed_date = ref_issue.closed_on.to_date if self.close_based? && ref_issue.closed?
+    result = []
+    while result.length < limit
+      ref_issue, ref_dates = schedule.reference_dates(closed_date)
+      break if ref_dates.nil?
+
+      dates = if schedule.close_based?
+                schedule.dates_after_close(ref_issue, ref_dates, closed_date)
+              else
+                schedule.advance(**ref_dates)
+              end
+      break if dates.nil?
+
+      created = [schedule.creation_date(dates), Date.current]
+      created << closed_date if schedule.close_based?
+      result << dates.merge(created: created.max)
+
+      schedule.count += 1
+      schedule.last_issue = Issue.new(start_date: dates[:start], due_date: dates[:due])
+      closed_date = [dates[:due] || dates[:start], created.max].max
+    end
+    result
+  end
+
+  def close_based?
+    !self.first_issue_fixed? && !self.last_issue_fixed?
+  end
 
   # Yield next recurrence dates (can yield multiple times for fixed schedules).
   # Does not yield nil.
@@ -566,43 +604,45 @@ class IssueRecurrence < ActiveRecord::Base
   # i.e. IssueRecurrence fields are unchanged after yield.
   # Dates can only be modified here by the 'advance' method. All other
   # delays/offsets have to be incorporated in 'reference_dates'.
-  # If 'predict', return at most one future date. For close based recurrences assume
-  # issue closed today if open or return nothing if already closed.
+  # Only dates that are due for creation are yielded, see 'creation_date'.
+  # If 'predict', return at most one date: the first that is not due yet. For close
+  # based recurrences assume issue closed today if open.
   def next_dates(predict)
-    ref_issue, ref_dates = self.reference_dates(predict ? Date.current : nil)
+    ref_issue, = self.base_dates
+    closed_date = ref_issue.closed_on.to_date if self.close_based? && ref_issue.closed?
+    assume_closed_at = predict && closed_date.nil? ? Date.current : nil
+    ref_issue, ref_dates = self.reference_dates(assume_closed_at)
     return if ref_dates.nil?
 
-    case self.anchor_mode.to_sym
-    when :first_issue_fixed, :last_issue_fixed
-      settings = Setting.plugin_issue_recurring
-      renew_ahead_to = Date.tomorrow + settings[:ahead_multiplier].send(settings[:ahead_mode])
-
-      new_dates = self.first_issue_fixed? ? self.advance(-1, **ref_dates) : ref_dates
+    if self.close_based?
+      new_dates = self.dates_after_close(ref_issue, ref_dates, closed_date || assume_closed_at)
+      return if new_dates.nil?
+      due = self.creation_date(new_dates) <= Date.current
+      yield(new_dates) if predict ? (assume_closed_at || !due) : due
+    else
       adj = 0
-      # nil when the limit was changed to one the schedule has already passed
-      while new_dates && (new_dates[:start] || new_dates[:due]) < renew_ahead_to
-        new_dates = self.advance(adj, **ref_dates)
-        break if new_dates.nil?
+      while (new_dates = self.advance(adj, **ref_dates)) &&
+          self.creation_date(new_dates) <= Date.current
         yield(new_dates) unless predict
         ref_dates = new_dates if self.last_issue_fixed?
         adj += 1
       end
-      predicted_dates = predict ? self.advance(adj, **ref_dates) : nil
-      yield(predicted_dates) if predicted_dates
+      yield(new_dates) if predict && new_dates
+    end
+  end
+
+  # Return dates of the recurrence that follows 'ref_issue' closed at 'closed_date' or
+  # nil if recurrence limit reached. For close based schedules.
+  def dates_after_close(ref_issue, ref_dates, closed_date)
+    case self.anchor_mode.to_sym
     when :last_issue_flexible, :last_issue_flexible_on_delay
-      new_dates = self.advance(**ref_dates)
-      yield(new_dates) unless new_dates.nil? || (predict && ref_issue.closed?)
+      self.advance(**ref_dates)
     when :last_issue_fixed_after_close
-      closed_date = predict ? Date.current : ref_issue.closed_on.to_date
       barrier_date = [closed_date, ref_dates[:start] || ref_dates[:due]].max
-      while (ref_dates[:start] || ref_dates[:due]) <= barrier_date
-        new_dates = self.advance(**ref_dates)
-        break if new_dates.nil?
-        ref_dates = new_dates
-      end
-      yield(ref_dates) unless new_dates.nil? || (predict && ref_issue.closed?)
+      ref_dates = self.advance(**ref_dates) while
+        ref_dates && (ref_dates[:start] || ref_dates[:due]) <= barrier_date
+      ref_dates
     when :date_fixed_after_close
-      closed_date = predict ? Date.current : ref_issue.closed_on.to_date
       barrier_date = [
         closed_date,
         ref_issue.start_date || ref_issue.due_date || ref_dates[:start] || ref_dates[:due]
@@ -612,14 +652,14 @@ class IssueRecurrence < ActiveRecord::Base
         new_dates = self.advance(adj, **ref_dates)
         adj += 1
       end until new_dates.nil? || ((new_dates[:start] || new_dates[:due]) > barrier_date)
-      yield(new_dates) unless new_dates.nil? || (predict && ref_issue.closed?)
+      new_dates
     end
   end
 
   # Depending on 'predict':
   #  = false: give next recurrence dates for all issue schedules, where renewal is due NOW,
-  #  = true: predict 1 recurrence ahead, assuming issue closed today for non-closed
-  #    close based schedules.
+  #  = true: predict 1 recurrence that is not due yet, assuming issue closed today for
+  #    non-closed close based schedules.
   # Return hash: {r1 => dates_array1, r2 => dates_array2, ...}
   def self.issue_dates(issue, predict=false)
     reopen = nil
@@ -637,6 +677,8 @@ class IssueRecurrence < ActiveRecord::Base
       end
     end
 
+    # The issue can be reopened once: nothing to predict when that is due already
+    reopen = nil if reopen && predict && self.issue_dates(issue).keys.any?(&:reopen?)
     result[reopen[:r]] << reopen[:dates] if reopen
     result
   end
@@ -688,6 +730,10 @@ class IssueRecurrence < ActiveRecord::Base
   end
 
   private
+
+  def ordinal(number)
+    l('issues.recurrences.form.ordinal', count: number, default: number.ordinalize)
+  end
 
   def copy_issue_relations(ref_issue, new_issue, relation_types)
     relation_types = Array(relation_types).map(&:to_s)

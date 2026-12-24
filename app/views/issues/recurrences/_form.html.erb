@@ -1,3 +1,4 @@
+<% preview_path = preview_issue_recurrences_path(@issue, recurrence_id: @recurrence.id) %>
 <div id='recurrence-errors'>
   <%= nameless_error_messages_for 'recurrence' %>
 </div>
@@ -5,50 +6,71 @@
 <%= form_for @recurrence, as: :recurrence, remote: true,
   html: {id: 'recurrence-form'} do |f| %>
 
+  <%# All unused fields need to be unset on update. Hidden fields ensure
+    that these optional values will be sent correctly as either nil or 0. %>
+  <%# Fields that don't have model-defined default value, will have some
+    value assigned for convenience. %>
+  <div class="box tabular">
+    <p>
+      <%= label_tag :recurrence_creation_mode, t('.label_action') %>
+      <%= f.select :creation_mode, creation_mode_options %>
+      <%= f.select :include_subtasks, include_subtasks_options %>
+    </p>
+    <p>
+      <%= label_tag :recurrence_multiplier, t('.label_every') %>
+      <%= f.number_field :multiplier, min: 1, step: 1, required: true, style: 'width: 6em;' %>
+      <%= f.select :mode, mode_options, {},
+        data: {one: mode_options(1).map(&:first), other: mode_options.map(&:first)} %>
+    </p>
+    <p>
+      <%= label_tag :recurrence_anchor_mode, t('.label_schedule') %>
+      <%= f.select :anchor_mode, grouped_anchor_mode_options(@recurrence) %>
+      <%= f.hidden_field :anchor_date, value: '', id: nil %>
+      <%= f.date_field :anchor_date, value: f.object.anchor_date || Date.current %>
+    </p>
+    <p>
+      <%= label_tag :recurrence_anchor_to_start, t('.label_date') %>
+      <%= f.select :anchor_to_start, anchor_to_start_options,
+        disabled: anchor_to_start_disabled %>
+      <em class="info"><%= t('.date_hint') %></em>
+    </p>
+    <%= f.hidden_field :delay_multiplier, value: 0, id: nil %>
+    <p id="recurrence_delay">
+      <%= label_tag :recurrence_delay_multiplier, t('.label_delay') %>
+      <%= f.number_field :delay_multiplier, min: 0, step: 1, required: true,
+        style: 'width: 6em;' %>
+      <%= f.select :delay_mode, delay_mode_options, {},
+        data: {one: delay_mode_options(1).map(&:first), other: delay_mode_options.map(&:first)} %>
+      <em class="info"><%= t('.delay_hint') %></em>
+    </p>
+    <p>
+      <%= label_tag :recurrence_limit_mode, t('.label_end') %>
+      <%= f.select :limit_mode, limit_mode_options %>
+      <%= f.hidden_field :date_limit, value: '', id: nil %>
+      <%= f.date_field :date_limit, disabled: true,
+        min: (f.object.anchor_date || Date.current) + 1.day,
+        value: f.object.date_limit || Date.current.next_month %>
+      <%= f.hidden_field :count_limit, value: '', id: nil %>
+      <%= f.number_field :count_limit, disabled: true, min: 1, step: 1,
+        required: true, style: 'width: 6em;',
+        value: f.object.count_limit || 1 %>
+    </p>
+    <p>
+      <%= label_tag :recurrence_lead_days, t('.label_lead_days') %>
+      <%= f.number_field :lead_days, min: 0, max: IssueRecurrence::MAX_LEAD_DAYS,
+        step: 1, required: true, style: 'width: 6em;' %>
+      <em class="info"><%= t('.lead_days_hint') %></em>
+    </p>
+  </div>
+
+  <div id="recurrence-preview"></div>
+
   <p>
-    <%= f.select :creation_mode, creation_mode_options -%>
-    <%= t '.issue' -%>
-    <%= f.select :include_subtasks, include_subtasks_options -%>
-    <%= t '.every' -%>
-    <%= f.number_field :multiplier, size: 3, min: 1, step: 1 -%>
-    <%= f.select :mode, mode_options -%>
-    <%= t '.based_on' -%>
-    <%= f.select :anchor_to_start, anchor_to_start_options,
-      disabled: anchor_to_start_disabled -%>
-    <%= f.select :anchor_mode, anchor_mode_options -%>
-
-    <%# All unused fields need to be unset on update. Hidden fields ensure
-      that these optional values will be sent correctly as either nil or 0. %>
-    <%# Fields that don't have model-defined default value, will have some
-      value assigned for convenience. %>
-    <%# TODO: set INPUT 'display' properly to avoid form flickering on load %>
-    <%= f.hidden_field :anchor_date, value: '', id: nil -%>
-    <%= f.date_field :anchor_date, value: f.object.anchor_date || Date.current -%>
-
-    <span id='recurrence_delay'><%= t '.delayed_by' -%></span>
-    <%= f.hidden_field :delay_multiplier, value: 0, id: nil -%>
-    <%= f.number_field :delay_multiplier, size: 3, min: 0, step: 1 -%>
-    <%= f.select :delay_mode, delay_mode_options -%>
-
-    <%= t '.until' -%>
-    <%= f.select :limit_mode, limit_mode_options -%>
-    <%= f.hidden_field :date_limit, value: '', id: nil -%>
-    <%= f.date_field :date_limit, disabled: true,
-      min: (f.object.anchor_date || Date.current) + 1.day,
-      value: f.object.date_limit || Date.current.next_month -%>
-    <%= f.hidden_field :count_limit, value: '', id: nil -%>
-    <%= f.number_field :count_limit, disabled: true, size: 3, min: 1, step: 1,
-      value: f.object.count_limit || 1 -%>
-    <%= '.' -%>
-  </p>
-
-  <p>
-    <%= submit_tag l(:button_submit) -%>
-    <%= link_to_function l(:button_cancel), '$("#new-recurrence").empty();' -%>
+    <%= submit_tag l(@recurrence.new_record? ? :button_add : :button_save) %>
+    <%= link_to_function l(:button_cancel), '$("#new-recurrence").empty();' %>
   </p>
 <% end %>
 
-<%# TODO: change 'click' event to 'change' ? %>
 <%= javascript_tag do %>
   function creationModeChange() {
     $('#recurrence_anchor_mode option')
@@ -68,7 +90,7 @@
 
     anchorModeChange();
   }
-  $('#recurrence-form').on('click', '#recurrence_creation_mode', creationModeChange);
+  $('#recurrence-form').on('change', '#recurrence_creation_mode', creationModeChange);
 
   function anchorModeChange() {
     if ( $('#recurrence_anchor_mode option:selected').val().includes('_flexible') ) {
@@ -82,10 +104,11 @@
       $('#recurrence_anchor_date').prop('disabled', true).hide();
     }
   }
-  $('#recurrence-form').on('click', '#recurrence_anchor_mode', anchorModeChange);
+  $('#recurrence-form').on('change', '#recurrence_anchor_mode', anchorModeChange);
 
   function anchorDateChange() {
     var date_limit = new Date($('#recurrence_anchor_date').val());
+    if ( isNaN(date_limit) ) { return; }
     date_limit.setDate(date_limit.getDate() + 1);
     var date_limit_string = date_limit.toISOString().split("T")[0];
     $('#recurrence_date_limit').prop('min', date_limit_string);
@@ -108,11 +131,45 @@
       $('[id$=_count_limit]').prop('disabled', false).show();
     }
   }
-  $('#recurrence-form').on('click', '#recurrence_limit_mode', limitModeChange);
+  $('#recurrence-form').on('change', '#recurrence_limit_mode', limitModeChange);
+
+  // Name the interval in singular or plural, after the number in front of it
+  function numberChange() {
+    var select = $(this).nextAll('select').first();
+    var labels = select.data($(this).val() == 1 ? 'one' : 'other');
+    select.find('option').each(function(i) { $(this).text(labels[i]); });
+  }
+  $('#recurrence-form').on('input', '#recurrence_multiplier, #recurrence_delay_multiplier',
+                           numberChange);
+
+  // Bound after the handlers above, that enable and disable the fields to be sent
+  var previewTimer, previewRequest;
+  function previewRecurrence() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(function() {
+      if (previewRequest) { previewRequest.abort(); }
+      if (!$('#recurrence-form')[0] || !$('#recurrence-form')[0].checkValidity()) {
+        $('#recurrence-preview').empty();
+        return;
+      }
+      previewRequest = $.ajax({
+        url: '<%= escape_javascript preview_path %>',
+        data: $('#recurrence-form').find('[name^=recurrence]').serialize(),
+        global: false,
+        success: function(html) { $('#recurrence-preview').html(html); },
+        error: function(xhr, status) {
+          if (status != 'abort') { $('#recurrence-preview').empty(); }
+        }
+      });
+    }, 300);
+  }
+  $('#recurrence-form').on('change input', ':input', previewRecurrence);
 
   $(document).ready(function() {
     creationModeChange();
     anchorModeChange();
     limitModeChange();
+    $('#recurrence_multiplier, #recurrence_delay_multiplier').each(numberChange);
+    previewRecurrence();
   });
 <% end %>

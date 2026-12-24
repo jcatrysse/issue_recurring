@@ -2,17 +2,22 @@
   <table class="list odd-even">
     <% @recurrences.each do |r| %>
       <% if r.visible? %>
-        <tr id="recurrence-<%= r.id %>" class="<%= cycle('odd', 'even') %>">
-          <td class="description"><%= r.to_s %></td>
-          <td class="description"><%= last_recurrence(r) %></td>
-          <td class="description">
+        <%# Cells move below each other on a narrow screen %>
+        <tr id="recurrence-<%= r.id %>" class="<%= cycle('odd', 'even') %>"
+          style="display: flex; flex-wrap: wrap;">
+          <td class="description" style="flex: 4 1 15em;"><%= r.to_s %></td>
+          <td class="description" style="flex: 1 1 auto;"><%= last_recurrence(r) %></td>
+          <td class="description" style="flex: 1 1 auto;">
             <p id="next"><nobr><%= next_recurrences(@next_dates[r]) %></nobr></p>
             <p id="predicted">
               <nobr><%= predicted_recurrences(@predicted_dates[r]) %></nobr>
             </p>
+            <% if @predicted_dates[r].any? %>
+              <p><%= t('.predicted_creation') %> <%= predicted_creation_date(r, @predicted_dates[r]) %></p>
+            <% end %>
           </td>
           <% if r.editable? %>
-            <td class="buttons"><%= edit_button(r) %><%= delete_button(r) %></td>
+            <td class="buttons" style="flex: 1 0 auto; margin: 0;"><%= edit_button(r) %><%= delete_button(r) %></td>
           <% end %>
         </tr>
       <% end %>
