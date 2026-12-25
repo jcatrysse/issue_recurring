@@ -47,6 +47,7 @@ class IssueRecurrence < ActiveRecord::Base
   JOURNAL_MODES = [:never, :always, :on_reopen]
   AHEAD_MODES = [:days, :weeks, :months, :years]
   MAX_LEAD_DAYS = 3660
+  MAX_NUMBER = 9999
 
   # Don't check privileges on renewal
   validate on: [:create, :update], unless: :renewing do
@@ -72,7 +73,7 @@ class IssueRecurrence < ActiveRecord::Base
   }
   validates :anchor_mode, exclusion: {
     in: FLEXIBLE_ANCHORS,
-    if: -> { delay_multiplier > 0 },
+    if: -> { delay_multiplier.to_i > 0 },
     message: :delay_requires_fixed_anchor
   }
   # reopen only allowed for schemes that disallow multiple open recurrences
@@ -85,6 +86,7 @@ class IssueRecurrence < ActiveRecord::Base
   validates :anchor_to_start, inclusion: [true, false]
   validates :anchor_date, absence: {unless: -> { anchor_mode == 'date_fixed_after_close' }},
     presence: {if: -> { anchor_mode == 'date_fixed_after_close' }}
+  validates :anchor_date, :date_limit, date: true
   # Validates Issue attributes that may become invalid during IssueRecurrence lifetime.
   # Besides being checked on IssueRecurrence validation, they should be checked
   # every time new recurrence has to be provided.
@@ -109,6 +111,10 @@ class IssueRecurrence < ActiveRecord::Base
   end
   validates :multiplier, numericality: {greater_than: 0, only_integer: true}
   validates :delay_multiplier, numericality: {greater_than_or_equal_to: 0, only_integer: true}
+  # Not on renewal: a number saved before there was a maximum does not stop a schedule
+  validates :multiplier, :delay_multiplier, :count_limit,
+    numericality: {less_than_or_equal_to: MAX_NUMBER, allow_nil: true},
+    on: [:create, :update], unless: :renewing
   validates :lead_days, numericality: {only_integer: true, in: 0..MAX_LEAD_DAYS},
     on: [:create, :update], unless: :renewing
   validates :include_subtasks, inclusion: [true, false]
@@ -120,7 +126,7 @@ class IssueRecurrence < ActiveRecord::Base
     errors.add(:date_limit, :not_in_future) unless Date.current < date_limit
   end
   validates :count_limit, absence: {if: -> { date_limit.present? } },
-    numericality: {allow_nil: true, only_integer: true}
+    numericality: {allow_nil: true, only_integer: true, greater_than_or_equal_to: 0}
 
   after_initialize do
     if new_record?

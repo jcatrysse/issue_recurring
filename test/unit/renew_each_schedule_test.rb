@@ -97,4 +97,16 @@ class RenewEachScheduleTest < ActiveSupport::TestCase
     assert_kind_of NoMethodError, failure
     assert_equal 1, fixed.reload.count
   end
+
+  def test_number_above_the_maximum_saved_before_does_not_stop_the_schedule
+    recurrence = schedule(mode: :daily)
+    @issue.update_columns(start_date: Date.current - 10_000, due_date: nil)
+    recurrence.update_columns(multiplier: 10_000)
+    assert_not recurrence.reload.valid?
+
+    failure = nil
+    assert_difference('Issue.count', 1) { failure, = renew }
+    assert_nil failure
+    assert_equal Date.current, recurrence.reload.last_issue.start_date
+  end
 end

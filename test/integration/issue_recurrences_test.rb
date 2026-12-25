@@ -3410,6 +3410,61 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
     end
   end
 
+  def test_number_or_date_out_of_range_is_a_validation_error
+    @issue1.update!(start_date: Date.new(2026, 12, 7), due_date: nil)
+    r = create_recurrence(anchor_to_start: true)
+    before = r.reload.attributes
+    valid = {multiplier: 1, anchor_to_start: true}
+    huge = '9' * 20
+    {multiplier: ['10000', huge, "-#{huge}"], delay_multiplier: ['10000', huge, "-#{huge}"],
+     count_limit: ['10000', huge, '-1', "-#{huge}"],
+     anchor_date: ['99999-01-01'], date_limit: ['99999-01-01', '-4800-01-01']}.each do |field, values|
+      values.each do |value|
+        anchor_mode = field == :anchor_date ? :date_fixed_after_close : :first_issue_fixed
+        attributes = valid.merge(anchor_mode: anchor_mode).merge(field => value)
+        assert_includes create_recurrence_should_fail(**attributes).attribute_names, field, value
+
+        patch "#{issue_recurrence_path(r)}.js", params: {recurrence: attributes}
+        assert_response :ok
+        assert_includes assigns(:recurrence).errors.attribute_names, field, value
+        assert_equal before, r.reload.attributes
+
+        [nil, r.id].each do |id|
+          preview(recurrence_id: id, **attributes)
+          assert_response :ok
+          assert_select 'p.nodata', {}, "#{field} #{value}"
+        end
+      end
+    end
+  end
+
+  def test_blank_number_of_a_saved_recurrence_is_a_validation_error
+    @issue1.update!(start_date: Date.new(2026, 12, 7), due_date: nil)
+    r = create_recurrence(anchor_to_start: true)
+    [:multiplier, :delay_multiplier].each do |field|
+      patch "#{issue_recurrence_path(r)}.js", params: {recurrence: {field => ''}}
+      assert_response :ok
+      assert_equal [:not_a_number], assigns(:recurrence).errors.details[field].pluck(:error)
+
+      preview(recurrence_id: r.id, **{field => ''})
+      assert_response :ok
+      assert_select 'p.nodata', /is not a number/
+    end
+  end
+
+  def test_only_a_number_up_to_the_maximum_is_accepted
+    @issue1.update!(start_date: Date.new(2026, 12, 7), due_date: nil)
+    r = create_recurrence(anchor_to_start: true, mode: :yearly, multiplier: 9999,
+                          delay_multiplier: 9999, delay_mode: :months, count_limit: 9999)
+    assert_equal [9999, 9999, 9999], [r.multiplier, r.delay_multiplier, r.count_limit]
+    [:multiplier, :delay_multiplier, :count_limit].each do |field|
+      patch "#{issue_recurrence_path(r)}.js", params: {recurrence: {field => 10_000}}
+      assert_equal [:less_than_or_equal_to], assigns(:recurrence).errors.details[field].pluck(:error)
+    end
+    get issue_path(@issue1)
+    assert_response :ok
+  end
+
   def test_preview_only_when_manage_permission_granted
     roles = users(:alice).members.find_by(project: @issue1.project_id).roles
     roles.each { |role| role.remove_permission! :manage_issue_recurrences }

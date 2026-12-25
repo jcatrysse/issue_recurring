@@ -18,7 +18,8 @@
     </p>
     <p>
       <%= label_tag :recurrence_multiplier, t('.label_every') %>
-      <%= f.number_field :multiplier, min: 1, step: 1, required: true, style: 'width: 6em;' %>
+      <%= f.number_field :multiplier, min: 1, max: IssueRecurrence::MAX_NUMBER, step: 1,
+        required: true, style: 'width: 6em;' %>
       <%= f.select :mode, mode_options, {},
         data: {one: mode_options(1).map(&:first), other: mode_options.map(&:first)} %>
     </p>
@@ -37,8 +38,8 @@
     <%= f.hidden_field :delay_multiplier, value: 0, id: nil %>
     <p id="recurrence_delay">
       <%= label_tag :recurrence_delay_multiplier, t('.label_delay') %>
-      <%= f.number_field :delay_multiplier, min: 0, step: 1, required: true,
-        style: 'width: 6em;' %>
+      <%= f.number_field :delay_multiplier, min: 0, max: IssueRecurrence::MAX_NUMBER, step: 1,
+        required: true, style: 'width: 6em;' %>
       <%= f.select :delay_mode, delay_mode_options, {},
         data: {one: delay_mode_options(1).map(&:first), other: delay_mode_options.map(&:first)} %>
       <em class="info"><%= t('.delay_hint') %></em>
@@ -51,8 +52,8 @@
         min: (f.object.anchor_date || Date.current) + 1.day,
         value: f.object.date_limit || Date.current.next_month %>
       <%= f.hidden_field :count_limit, value: '', id: nil %>
-      <%= f.number_field :count_limit, disabled: true, min: 1, step: 1,
-        required: true, style: 'width: 6em;',
+      <%= f.number_field :count_limit, disabled: true, min: 1,
+        max: IssueRecurrence::MAX_NUMBER, step: 1, required: true, style: 'width: 6em;',
         value: f.object.count_limit || 1 %>
     </p>
     <p>
