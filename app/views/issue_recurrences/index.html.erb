@@ -6,6 +6,7 @@
 <% end %>
 
 <h2><%= t ".heading" %></h2>
+<% html_title(t(".heading")) -%>
 
 <% if @recurrences.present? %>
   <%= recurrence_series_totals_tag(@series.values, spent_time) %>

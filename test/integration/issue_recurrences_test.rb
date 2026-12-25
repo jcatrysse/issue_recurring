@@ -490,6 +490,7 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
     get project_recurrences_path(projects(:project_01))
     assert_response :ok
     assert_select 'div#main-menu ul li a.issue-recurrences'
+    assert_select 'title', text: /\AIssue recurrences - /
 
     roles.each { |role| role.remove_permission! :view_issue_recurrences }
     refute roles.any? { |role| role.has_permission? :view_issue_recurrences }
