@@ -192,12 +192,11 @@ class LeadDaysTest < ActiveSupport::TestCase
       3 => %w[12-27 01-03 01-10 01-17],
       12 => %w[12-23 01-01 01-08 01-15]
     },
-    # The delay counts for each of the two weeks passed over at first
     'last_issue_fixed_after_close' => {
-      :starts => %w[12-31 01-07 01-14 01-21],
-      0 => %w[12-31 01-07 01-14 01-21],
-      3 => %w[12-28 01-04 01-11 01-18],
-      12 => %w[12-23 01-02 01-09 01-16]
+      :starts => %w[12-30 01-06 01-13 01-20],
+      0 => %w[12-30 01-06 01-13 01-20],
+      3 => %w[12-27 01-03 01-10 01-17],
+      12 => %w[12-23 01-01 01-08 01-15]
     },
     'date_fixed_after_close' => {
       :starts => %w[12-25 01-01 01-08 01-15],

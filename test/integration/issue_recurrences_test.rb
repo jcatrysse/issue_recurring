@@ -2045,7 +2045,7 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
       {anchor_mode: :last_issue_fixed},
       [
         {start: Date.new(2019,3,2), due: Date.new(2019,3,4)},
-        {start: Date.new(2019,4,2), due: Date.new(2019,4,4)}
+        {start: Date.new(2019,3,30), due: Date.new(2019,4,1)}
       ],
 
       {anchor_mode: :last_issue_fixed_after_close},

@@ -35,6 +35,8 @@ class IssueRecurrence < ActiveRecord::Base
   }
   WDAY_MODES = modes.keys.select { |m| m.include?('_wday') }
   MONTHLY_MODES = modes.keys.select { |m| m.include?('monthly_') }
+  # Modes that keep to a day of the month or year; the others count on from any day
+  CALENDAR_MODES = [*MONTHLY_MODES, 'yearly']
 
   enum :delay_mode, {
     days: 0,
@@ -242,6 +244,24 @@ class IssueRecurrence < ActiveRecord::Base
               self.multiplier
             end
 
+    dates = self.shift_periods(shift, **dates)
+
+    case self.anchor_mode.to_sym
+    when :first_issue_fixed, :date_fixed_after_close
+      dates = self.delay(dates) if self.count + 1 + adj > 0
+    when :last_issue_fixed, :last_issue_fixed_after_close
+      dates = self.delay(dates) if CALENDAR_MODES.include?(self.mode) ||
+        (self.last_issue.nil? && adj == 0)
+    end
+
+    return nil if self.date_limit.present? && (dates[:start] || dates[:due]) > self.date_limit
+
+    dates
+  end
+
+  # Move 'dates' by given number of days, weeks, months or years according to
+  # recurrence mode.
+  def shift_periods(shift, **dates)
     case self.mode.to_sym
     when :daily
       dates.each do |label, date|
@@ -323,16 +343,6 @@ class IssueRecurrence < ActiveRecord::Base
       target_date = date + shift.years
       dates = self.offset(target_date, label, dates)
     end
-
-    case self.anchor_mode.to_sym
-    when :first_issue_fixed, :date_fixed_after_close
-      dates = self.delay(dates) if self.count + 1 + adj > 0
-    when :last_issue_fixed, :last_issue_fixed_after_close
-      dates = self.delay(dates) if self.count + adj == 0
-    end
-
-    return nil if self.date_limit.present? && (dates[:start] || dates[:due]) > self.date_limit
-
     dates
   end
 
@@ -384,6 +394,28 @@ class IssueRecurrence < ActiveRecord::Base
     return dates if self.delay_multiplier == 0
     delay = self.delay_multiplier.send(self.delay_mode)
     dates.map { |label, date| [label, date ? date + delay : date] }.to_h
+  end
+
+  # Dates of the last recurrence as planned, before it was delayed, for modes that keep to
+  # a day of the month or year. Without a recurrence these are the dates of the first
+  # issue, that have no delay. A delay of months can move several dates to the same day
+  # (30 and 31 January to 28 February), then follow the schedule from its first issue to
+  # find the right one; an issue that is reopened has lost those dates, take the earliest.
+  def undelay(dates)
+    return dates if self.last_issue.nil? || self.delay_multiplier == 0 ||
+      CALENDAR_MODES.exclude?(self.mode)
+
+    delay = self.delay_multiplier.send(self.delay_mode)
+    planned = {start: self.issue.start_date, due: self.issue.due_date}
+    label = self.anchor_to_start ? :start : :due
+    if self.months? && planned[label].present?
+      planned = self.shift_periods(self.multiplier, **planned) while
+        self.delay(planned)[label] < dates[label]
+    end
+    delayed = self.delay(planned)
+    dates.to_h do |l, date|
+      [l, date && delayed[l] == date ? planned[l] : date && date - delay]
+    end
   end
 
   # Create next recurrence issue at given dates.
@@ -514,8 +546,10 @@ class IssueRecurrence < ActiveRecord::Base
     end
 
     case self.anchor_mode.to_sym
-    when :first_issue_fixed, :last_issue_fixed
+    when :first_issue_fixed
       ref_dates = base_dates
+    when :last_issue_fixed
+      ref_dates = self.undelay(base_dates)
     when :last_issue_flexible
       if ref_issue.closed? || assume_closed_at
         closed_date = assume_closed_at || ref_issue.closed_on.to_date
@@ -543,7 +577,7 @@ class IssueRecurrence < ActiveRecord::Base
       end
     when :last_issue_fixed_after_close
       if ref_issue.closed? || assume_closed_at
-        ref_dates = base_dates
+        ref_dates = self.undelay(base_dates)
       end
     when :date_fixed_after_close
       if ref_issue.closed? || assume_closed_at
@@ -634,7 +668,13 @@ class IssueRecurrence < ActiveRecord::Base
       while (new_dates = self.advance(adj, **ref_dates)) &&
           self.creation_date(new_dates) <= Date.current
         yield(new_dates) unless predict
-        ref_dates = new_dates if self.last_issue_fixed?
+        if self.last_issue_fixed?
+          ref_dates = if CALENDAR_MODES.include?(self.mode)
+                        self.shift_periods(self.multiplier, **ref_dates)
+                      else
+                        new_dates
+                      end
+        end
         adj += 1
       end
       yield(new_dates) if predict && new_dates
@@ -649,9 +689,12 @@ class IssueRecurrence < ActiveRecord::Base
       self.advance(**ref_dates)
     when :last_issue_fixed_after_close
       barrier_date = [closed_date, ref_dates[:start] || ref_dates[:due]].max
-      ref_dates = self.advance(**ref_dates) while
-        ref_dates && (ref_dates[:start] || ref_dates[:due]) <= barrier_date
-      ref_dates
+      loop do
+        new_dates = self.advance(**ref_dates)
+        break new_dates if new_dates.nil? || (new_dates[:start] || new_dates[:due]) > barrier_date
+
+        ref_dates = self.shift_periods(self.multiplier, **ref_dates)
+      end
     when :date_fixed_after_close
       barrier_date = [
         closed_date,
