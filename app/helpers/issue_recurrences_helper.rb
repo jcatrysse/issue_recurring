@@ -49,7 +49,8 @@ module IssueRecurrencesHelper
                                      content_tag('span', format_hours(value), class: 'value')]),
                   class: "total-for-#{css}")
     end
-    content_tag('p', safe_join(tags, ' '), class: 'query-totals')
+    # core pulls these totals up next to the options of a query, here that is the heading
+    content_tag('p', safe_join(tags, ' '), class: 'query-totals', style: 'margin-block-start: 0;')
   end
 
   def limit_condition(r)
