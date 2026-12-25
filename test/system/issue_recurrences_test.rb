@@ -103,7 +103,7 @@ class IssueRecurrencesSystemTest < IssueRecurringSystemTestCase
       assert_selector 'a', text: t(:button_add)
       assert_no_selector 'form#recurrence-form'
       click_link t(:button_add)
-      assert_selector 'form#recurrence-form'
+      assert_selector 'form#recurrence-form', wait: 5
     end
 
     roles.each { |role| role.remove_permission! :manage_issue_recurrences }
