@@ -34,8 +34,7 @@ module IssueRecurringTestCase
     assert_difference 'Issue.count', count do
       IssueRecurrence.renew_all(true)
     rescue ActiveRecord::RecordInvalid => e
-      # "Last issue is invalid" shows up now and then without a known cause;
-      # name the errors behind it (Jan, 2026-10-07, issue_recurring-q4)
+      # "Last issue is invalid" does not say why; name the errors behind it
       raise e.exception("#{e.message} (#{invalid_records_description(e.record)})")
     end
     count == 1 ? Issue.last : Issue.last(count)

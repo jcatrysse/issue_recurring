@@ -46,8 +46,8 @@ class IssueRecurrence < ActiveRecord::Base
   AHEAD_MODES = [:days, :weeks, :months, :years]
   MAX_LEAD_DAYS = 3660
 
-  # Don't check privileges on :renew
-  validate on: [:create, :update] do
+  # Don't check privileges on renewal
+  validate on: [:create, :update], unless: :renewing do
     errors.add(:issue, :insufficient_privileges) unless editable?
   end
   validates :count, numericality: {greater_than_or_equal: 0, only_integer: true}
@@ -112,7 +112,7 @@ class IssueRecurrence < ActiveRecord::Base
   validates :delay_mode, inclusion: delay_modes.keys
   validates :delay_multiplier, numericality: {greater_than_or_equal_to: 0, only_integer: true}
   validates :lead_days, numericality: {only_integer: true, in: 0..MAX_LEAD_DAYS},
-    on: [:create, :update]
+    on: [:create, :update], unless: :renewing
   validates :include_subtasks, inclusion: [true, false]
   validates :date_limit, absence: {if: -> { count_limit.present? } }
   validate if: -> { date_limit.present? && date_fixed_after_close? } do
@@ -141,7 +141,7 @@ class IssueRecurrence < ActiveRecord::Base
   end
   before_destroy :editable?
 
-  attr_reader :journal_notes
+  attr_reader :journal_notes, :renewing
 
   def visible?
     self.issue.visible? &&
@@ -388,6 +388,7 @@ class IssueRecurrence < ActiveRecord::Base
 
   # Create next recurrence issue at given dates.
   def create(dates)
+    notes = @journal_notes.dup
     ref_issue = self.last_issue if self.copy_last?
     ref_issue ||= self.issue
     prev_dates = {start: ref_issue.start_date, due: ref_issue.due_date}
@@ -461,12 +462,21 @@ class IssueRecurrence < ActiveRecord::Base
 
       # Renewal should happen irrespective of author's (= User.current) privileges.
       # No user-assignable attribues are/should be changed.
+      # Not a validation context: Rails would validate all schedules of the issue in it,
+      # and one that has become invalid would stop the others.
       self.last_issue = new_issue
       self.count += 1
-      self.save!(context: :renew)
+      @renewing = true
+      self.save!
     end
 
     User.current = prev_user
+  rescue StandardError
+    # Not about an issue that has not been created after all
+    @journal_notes = notes
+    raise
+  ensure
+    @renewing = false
   end
 
   # Return reference issue and base dates used for calculation of reference dates.
@@ -661,6 +671,7 @@ class IssueRecurrence < ActiveRecord::Base
   #  = true: predict 1 recurrence that is not due yet, assuming issue closed today for
   #    non-closed close based schedules.
   # Return hash: {r1 => dates_array1, r2 => dates_array2, ...}
+  # With a block, a schedule that fails is left out and its error is yielded.
   def self.issue_dates(issue, predict=false)
     reopen = nil
     result = Hash.new { |h,k| h[k] = [] }
@@ -675,6 +686,10 @@ class IssueRecurrence < ActiveRecord::Base
           result[r] << dates
         end
       end
+    rescue StandardError => e
+      raise unless block_given?
+
+      yield(e)
     end
 
     # The issue can be reopened once: nothing to predict when that is due already
@@ -688,19 +703,30 @@ class IssueRecurrence < ActiveRecord::Base
     issues.map! { |issue| self.issue_dates(issue, predict) }.reduce(:merge)
   end
 
-  # An issue that fails is left for the next run and does not stop the others.
+  # A schedule that fails is left for the next run and does not stop the others, not
+  # those of the same issue either.
   # The first failure is raised at the end, so the cron task still reports it.
   def self.renew_all(quiet=false)
     user = User.current
     failure = nil
+    failed = lambda do |issue_id, e|
+      User.current = user
+      failure ||= e
+      message = "issue ##{issue_id} not renewed: #{e.class}: #{e.message}"
+      Rails.logger.error("issue_recurring: #{message}")
+      puts "...#{message}"
+    end
     IssueRecurrence.select(:issue_id).distinct.includes(:issue).each do |r|
-      self.issue_dates(r.issue).each do |recurrence, dates_list|
+      due = self.issue_dates(r.issue) { |e| failed.call(r.issue_id, e) }
+      due.each do |recurrence, dates_list|
         puts "Recurring issue #{r.issue}" unless quiet
         dates_list.each do |dates|
           puts " - creating recurrence at #{dates}" unless quiet
           recurrence.create(dates)
         end
         puts "...done" unless quiet
+      rescue StandardError => e
+        failed.call(r.issue_id, e)
       end
 
       # Problems are always logged to master issue, not recurrences (as opposed
@@ -716,11 +742,7 @@ class IssueRecurrence < ActiveRecord::Base
         User.current = prev_user
       end
     rescue StandardError => e
-      User.current = user
-      failure ||= e
-      message = "issue ##{r.issue_id} not renewed: #{e.class}: #{e.message}"
-      Rails.logger.error("issue_recurring: #{message}")
-      puts "...#{message}"
+      failed.call(r.issue_id, e)
     end
     raise failure if failure
   rescue Exception
