@@ -25,6 +25,7 @@ Fixes:
 * `renew_all` goes on with the other schedules, of the same issue too, when one of them cannot be renewed; it names the issue and still ends with the error
 * a schedule that has become invalid, for example because its due date was removed from the issue, no longer stops the other schedules of that issue
 * an unknown option, a number above 9999 or an impossible date in a request gives a validation error instead of an internal server error
+* a new recurrence no longer offers an end date before today when it starts from a fixed date in the past; it was refused after that
 * the recurrence form shows the chosen option in full below its field when the screen is too narrow for it
 * edit, delete and add icons on Redmine 7 (SVG sprite)
 * rake files no longer boot the application when loaded; `redmine:plugins:test:migration` works on Rails 8

@@ -47,9 +47,11 @@
     <p>
       <%= label_tag :recurrence_limit_mode, t('.label_end') %>
       <%= f.select :limit_mode, limit_mode_options %>
+      <%# Only a saved recurrence may get a limit in the past, to end it %>
+      <% earliest = Date.current if @recurrence.new_record? %>
       <%= f.hidden_field :date_limit, value: '', id: nil %>
       <%= f.date_field :date_limit, disabled: true,
-        min: (f.object.anchor_date || Date.current) + 1.day,
+        min: [f.object.anchor_date || Date.current, *earliest].max + 1.day,
         value: f.object.date_limit || Date.current.next_month %>
       <%= f.hidden_field :count_limit, value: '', id: nil %>
       <%= f.number_field :count_limit, disabled: true, min: 1,
@@ -111,6 +113,8 @@
     var date_limit = new Date($('#recurrence_anchor_date').val());
     if ( isNaN(date_limit) ) { return; }
     date_limit.setDate(date_limit.getDate() + 1);
+    var earliest = new Date('<%= Date.current + 1.day if @recurrence.new_record? %>');
+    if ( date_limit < earliest ) { date_limit = earliest; }
     var date_limit_string = date_limit.toISOString().split("T")[0];
     $('#recurrence_date_limit').prop('min', date_limit_string);
     if ( new Date($('#recurrence_date_limit').val()) < date_limit ) {

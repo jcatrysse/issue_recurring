@@ -70,6 +70,19 @@ class IssueRecurrencesSystemTest < IssueRecurringSystemTestCase
     destroy_recurrence(create_recurrence)
   end
 
+  def test_date_limit_of_a_new_recurrence_is_in_the_future
+    past = Date.current - 18
+    @issue1.update!(start_date: Date.current, due_date: nil)
+    recurrence = create_recurrence do
+      find('#recurrence_anchor_mode option[value=date_fixed_after_close]').select_option
+      fill_in 'recurrence_anchor_date', with: past
+      find('#recurrence_limit_mode option[value=date_limit]').select_option
+      assert_equal (Date.current + 1).to_s, find('#recurrence_date_limit')[:min]
+      fill_in 'recurrence_date_limit', with: Date.current + 1
+    end
+    assert_equal [past, Date.current + 1], [recurrence.anchor_date, recurrence.date_limit]
+  end
+
   def test_show_issue_recurrences
     # TODO: randomize # of recurrences 0..N
     visit issue_path(@issue1)
@@ -209,8 +222,10 @@ class IssueRecurrencesSystemTest < IssueRecurringSystemTestCase
       [ir1, @issue1, @issue2].map(&:reload)
       assert !@issue2.closed?
       if count > 0
-        assert_equal config[:journalized], Journal.last(count).map(&:journalized)
-        assert_equal config[:journalized].map(&:author), Journal.last(count).map(&:user)
+        # The issues are renewed in no particular order
+        journals = Journal.last(count).sort_by { |j| config[:journalized].index(j.journalized) }
+        assert_equal config[:journalized], journals.map(&:journalized)
+        assert_equal config[:journalized].map(&:author), journals.map(&:user)
       end
     end
   end
