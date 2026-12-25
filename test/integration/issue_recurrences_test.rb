@@ -3385,6 +3385,31 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
     assert_select 'table', false
   end
 
+  def test_unknown_option_is_a_validation_error
+    @issue1.update!(start_date: Date.new(2026, 12, 7), due_date: nil)
+    r = create_recurrence(anchor_to_start: true)
+    before = r.reload.attributes
+    valid = {multiplier: 1, anchor_to_start: true}
+    [:creation_mode, :mode, :anchor_mode, :delay_mode].each do |field|
+      ['x', '99'].each do |value|
+        errors = create_recurrence_should_fail(**valid, field => value)
+        assert_equal [:inclusion], errors.details[field].pluck(:error), field
+        assert_match(/not included in the list/, response.body)
+
+        patch "#{issue_recurrence_path(r)}.js", params: {recurrence: {field => value}}
+        assert_response :ok
+        assert_match(/not included in the list/, response.body)
+        assert_equal before, r.reload.attributes
+
+        [nil, r.id].each do |id|
+          preview(**valid, recurrence_id: id, **{field => value})
+          assert_response :ok
+          assert_select 'p.nodata', /not included in the list/
+        end
+      end
+    end
+  end
+
   def test_preview_only_when_manage_permission_granted
     roles = users(:alice).members.find_by(project: @issue1.project_id).roles
     roles.each { |role| role.remove_permission! :manage_issue_recurrences }

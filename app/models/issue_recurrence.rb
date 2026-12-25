@@ -9,7 +9,7 @@ class IssueRecurrence < ActiveRecord::Base
     copy_first: 0,
     copy_last: 1,
     reopen: 2
-  }
+  }, validate: true
 
   enum :anchor_mode, {
     first_issue_fixed: 0,
@@ -18,7 +18,7 @@ class IssueRecurrence < ActiveRecord::Base
     last_issue_flexible_on_delay: 3, # TODO: rename to _flexible_if_late ?
     last_issue_fixed_after_close: 4,
     date_fixed_after_close: 5,
-  }
+  }, validate: true
   FLEXIBLE_ANCHORS = anchor_modes.keys.select { |m| m.include?('_flexible') }
 
   enum :mode, {
@@ -32,7 +32,7 @@ class IssueRecurrence < ActiveRecord::Base
     monthly_wday_from_first: 242,
     monthly_wday_to_last: 252,
     yearly: 300
-  }
+  }, validate: true
   WDAY_MODES = modes.keys.select { |m| m.include?('_wday') }
   MONTHLY_MODES = modes.keys.select { |m| m.include?('monthly_') }
   # Modes that keep to a day of the month or year; the others count on from any day
@@ -42,7 +42,7 @@ class IssueRecurrence < ActiveRecord::Base
     days: 0,
     weeks: 1,
     months: 2
-  }
+  }, validate: true
 
   JOURNAL_MODES = [:never, :always, :on_reopen]
   AHEAD_MODES = [:days, :weeks, :months, :years]
@@ -53,7 +53,6 @@ class IssueRecurrence < ActiveRecord::Base
     errors.add(:issue, :insufficient_privileges) unless editable?
   end
   validates :count, numericality: {greater_than_or_equal: 0, only_integer: true}
-  validates :creation_mode, inclusion: creation_modes.keys
   # Locking inside validator is an app level solution to ensuring partial
   # uniqueness of creation_mode. Partial indexes are currently not
   # supported by MySQL, so uniqueness cannot be assured by adding
@@ -71,7 +70,6 @@ class IssueRecurrence < ActiveRecord::Base
     },
     message: :only_one_reopen
   }
-  validates :anchor_mode, inclusion: anchor_modes.keys
   validates :anchor_mode, exclusion: {
     in: FLEXIBLE_ANCHORS,
     if: -> { delay_multiplier > 0 },
@@ -90,7 +88,7 @@ class IssueRecurrence < ActiveRecord::Base
   # Validates Issue attributes that may become invalid during IssueRecurrence lifetime.
   # Besides being checked on IssueRecurrence validation, they should be checked
   # every time new recurrence has to be provided.
-  validate :validate_base_dates
+  validate :validate_base_dates, if: -> { IssueRecurrence.anchor_modes.key?(anchor_mode) }
   def validate_base_dates
     issue, base = self.base_dates
     date_required = ['last_issue_flexible',
@@ -109,9 +107,7 @@ class IssueRecurrence < ActiveRecord::Base
       errors.add(:creation_mode, :derived_dates_reopen_requires_subtasks)
     end
   end
-  validates :mode, inclusion: modes.keys
   validates :multiplier, numericality: {greater_than: 0, only_integer: true}
-  validates :delay_mode, inclusion: delay_modes.keys
   validates :delay_multiplier, numericality: {greater_than_or_equal_to: 0, only_integer: true}
   validates :lead_days, numericality: {only_integer: true, in: 0..MAX_LEAD_DAYS},
     on: [:create, :update], unless: :renewing

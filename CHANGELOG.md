@@ -24,6 +24,7 @@ Fixes:
 * a date or count limit changed to one the schedule has already passed ends the schedule; it gave an error on the issue page, on the list of recurrences and in `renew_all`
 * `renew_all` goes on with the other schedules, of the same issue too, when one of them cannot be renewed; it names the issue and still ends with the error
 * a schedule that has become invalid, for example because its due date was removed from the issue, no longer stops the other schedules of that issue
+* an unknown option in a request gives a validation error instead of an internal server error
 * edit, delete and add icons on Redmine 7 (SVG sprite)
 * rake files no longer boot the application when loaded; `redmine:plugins:test:migration` works on Rails 8
 * `db:schema:load` / `db:test:prepare` restore the plugin's migration versions again (Rails 7.1+)
