@@ -3444,11 +3444,44 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
       assert_response :ok
       assert_equal dates, dates_in('#project_recurrences'), fields
       assert_select '#project_recurrences th', text: 'Next', count: dates.any? ? 1 : 0
+      assert_select '#project_recurrences th', text: 'Created on', count: dates.include?(start) ? 1 : 0
+      columns = css_select('#project_recurrences tr').map { |row| row.css('th, td').size }
+      assert_equal 1, columns.uniq.size, fields
 
       preview(multiplier: 1, **form)
       assert_response :ok
       preview_row ? assert_equal(preview_row.compact, preview_rows.first) : assert_empty(response.body)
     end
+  end
+
+  def test_creation_column_stays_for_a_recurrence_counted_from_the_other_date
+    Setting.date_format = '%Y-%m-%d'
+    travel_to(Date.new(2026, 12, 23))
+    @issue1.update!(start_date: Date.new(2026, 12, 14), due_date: nil)
+    @issue2.update!(start_date: nil, due_date: Date.new(2026, 12, 16))
+    first = create_recurrence(@issue1, mode: :monthly_day_from_first, anchor_to_start: true)
+    second = create_recurrence(@issue2, mode: :monthly_day_from_first, anchor_to_start: false)
+    hide_fields('start_date')
+
+    get project_recurrences_path(@project1)
+    assert_response :ok
+    assert_select '#project_recurrences th', text: 'Created on', count: 1
+    assert_select "#recurrence-#{first.id} td.created", text: ''
+    assert_select "#recurrence-#{second.id} td.created", text: '2027-01-16'
+  end
+
+  def test_no_empty_preview_when_the_only_date_is_hidden
+    travel_to(Date.new(2026, 12, 23))
+    @issue1.update!(start_date: Date.new(2026, 12, 1), due_date: nil)
+    form = {mode: :weekly, multiplier: 1, anchor_mode: :first_issue_fixed, anchor_to_start: true}
+    create_recurrence(**form)
+    hide_fields('start_date')
+
+    preview(**form)
+    assert_response :ok
+    assert_empty response.body
+    get issue_path(@issue1)
+    assert_select '#issue_recurrences #next', text: 'Next: -'
   end
 
   def test_preview_shows_next_recurrences_and_saves_nothing

@@ -37,9 +37,9 @@ class IssueRecurrencesController < ApplicationController
     valid = @recurrence.valid?
     raise Unauthorized if @recurrence.errors.added?(:issue, :insufficient_privileges)
 
-    return head(:ok) if valid && @issue.recurrence_dates_hidden?
-
     @upcoming = @recurrence.upcoming if valid
+    return head(:ok) if @upcoming.present? && @issue.visible_recurrence_dates(@upcoming.first).empty?
+
     render partial: 'issues/recurrences/preview'
   rescue ActiveRecord::RecordNotFound
     render_404

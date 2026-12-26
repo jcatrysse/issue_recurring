@@ -63,6 +63,11 @@ module IssueRecurring
         [:start, :due].all? { |label| recurrence_date_hidden?(label) }
       end
 
+      # The start and due date of a recurrence, without those hidden from the user
+      def visible_recurrence_dates(dates)
+        dates.slice(:start, :due).compact.reject { |label, _| recurrence_date_hidden?(label) }
+      end
+
       def default_reassign
         self.assigned_to = nil
         default_assign

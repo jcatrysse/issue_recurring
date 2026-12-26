@@ -4,7 +4,7 @@
 <% elsif @upcoming.empty? %>
   <p class="nodata"><%= t('.none') %></p>
 <% else %>
-  <% columns = [:start, :due].select { |label| visible_dates(@recurrence, @upcoming).first[label] } %>
+  <% columns = @issue.visible_recurrence_dates(@upcoming.first).keys %>
   <% creation_hidden = creation_date_hidden?(@recurrence, @upcoming) %>
   <div class="autoscroll">
   <table class="list odd-even">

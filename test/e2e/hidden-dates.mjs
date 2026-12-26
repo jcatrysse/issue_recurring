@@ -57,6 +57,8 @@ for (const [name, fields, shown, columns] of cases) {
 
   await projectPage(t, 'Project hidden dates', 'recurrences');
   await expect(`${name}: tab`, '#project_recurrences', shown);
+  const created = await p().locator('#project_recurrences th', { hasText: 'Created on' }).count();
+  if (created !== (fields.includes('start_date') ? 0 : 1)) t.problems.push(`${name}: ${created} column(s) "Created on"`);
   await t.shot(`${name}-tab`, `Hidden: ${name}. The list of recurrences`);
 }
 hide([]);

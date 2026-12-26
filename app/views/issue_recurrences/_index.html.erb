@@ -12,6 +12,10 @@
 <% if @recurrences.present? %>
   <%= recurrence_series_totals_tag(@series.values, estimated_time, spent_time) %>
   <% dates_hidden = @recurrences.first.issue.recurrence_dates_hidden? %>
+  <% creation_dates = @recurrences.to_h { |r| [r, predicted_creation_date(r, @predicted_dates[r])] } %>
+  <%# Not a column that is empty because the dates it is counted from are hidden %>
+  <% creation_hidden = creation_dates.values.none? &&
+       [:start, :due].any? { |label| @recurrences.first.issue.recurrence_date_hidden?(label) } %>
   <div class="autoscroll">
   <table id="project_recurrences" class="list odd-even">
     <thead>
@@ -22,7 +26,9 @@
         <% unless dates_hidden %>
           <th><%= t '.next_recurrence' %></th>
           <th><%= t '.predicted_recurrence' %></th>
-          <th><%= t '.predicted_creation' %></th>
+          <% unless creation_hidden %>
+            <th><%= t '.predicted_creation' %></th>
+          <% end %>
         <% end %>
         <th><%= t '.include_subtasks' %></th>
         <th><%= t '.creation_mode' %></th>
@@ -48,7 +54,9 @@
           <% unless dates_hidden %>
             <td class="next"><%= next_recurrences(visible_dates(r, @next_dates[r]), false) %></td>
             <td class="next"><%= predicted_recurrences(visible_dates(r, @predicted_dates[r]), false) %></td>
-            <td class="created"><%= predicted_creation_date(r, @predicted_dates[r]) %></td>
+            <% unless creation_hidden %>
+              <td class="created"><%= creation_dates[r] %></td>
+            <% end %>
           <% end %>
           <td class="subtasks"><%= checked_image r.include_subtasks %></td>
           <td class="creation"><%= creation_mode(r) %></td>

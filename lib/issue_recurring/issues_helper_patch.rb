@@ -100,9 +100,7 @@ module IssueRecurring
 
     # The dates without those hidden from the user
     def visible_dates(recurrence, dates_list)
-      dates_list.map do |dates|
-        dates.reject { |label, _| recurrence.issue.recurrence_date_hidden?(label) }
-      end
+      dates_list.map { |dates| recurrence.issue.visible_recurrence_dates(dates) }.reject(&:empty?)
     end
 
     def next_recurrences(dates_list, intro=true)
