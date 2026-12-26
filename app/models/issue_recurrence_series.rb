@@ -3,8 +3,9 @@
 #
 # Every issue belongs to at most one series: a recurrence to the series of its
 # recurrence_of, a template to its own, any other issue to the series of its
-# nearest ancestor that belongs to one. Filters, columns, the time report and
-# the totals all use this one rule, so their numbers agree.
+# nearest ancestor that belongs to one. A user sees a series who may view the
+# recurrences in the project of its template. Filters, columns, the time report
+# and the totals all use these rules, so their numbers agree.
 class IssueRecurrenceSeries
   attr_reader :template, :issues_count, :estimated_hours, :spent_hours
 
@@ -28,12 +29,11 @@ class IssueRecurrenceSeries
       " END)"
   end
 
-  # Same value as template_sql without a subquery, which MySQL cannot match
-  # between SELECT and GROUP BY (ONLY_FULL_GROUP_BY). Needs grouping_joins.
+  # Same value as template_sql, NULL for a series the user may not see. A plain
+  # column, as MySQL cannot match a subquery between SELECT and GROUP BY
+  # (ONLY_FULL_GROUP_BY). Needs grouping_joins.
   def self.grouping_sql
-    "COALESCE(#{Issue.table_name}.recurrence_of_id," \
-      " CASE WHEN (irs_t.issue_id IS NOT NULL OR irs_c.recurrence_of_id IS NOT NULL)" \
-      " THEN #{Issue.table_name}.id END, COALESCE(irs_a.recurrence_of_id, irs_a.id))"
+    'irs_s.id'
   end
 
   # Joins that grouping_sql refers to, on the issues table.
@@ -46,11 +46,24 @@ class IssueRecurrenceSeries
       " LEFT OUTER JOIN #{t} irs_a ON irs_a.id = (SELECT irs_x.id FROM #{t} irs_x" \
       " WHERE irs_x.root_id = #{t}.root_id AND irs_x.lft < #{t}.lft AND irs_x.rgt > #{t}.rgt" \
       " AND (irs_x.recurrence_of_id IS NOT NULL OR #{template_condition('irs_x')})" \
-      " ORDER BY irs_x.lft DESC LIMIT 1)"
+      " ORDER BY irs_x.lft DESC LIMIT 1)" \
+      " LEFT OUTER JOIN (#{issues_with_visible_recurrences.select(:id).to_sql}) irs_s" \
+      " ON irs_s.id = COALESCE(#{t}.recurrence_of_id," \
+      " CASE WHEN (irs_t.issue_id IS NOT NULL OR irs_c.recurrence_of_id IS NOT NULL)" \
+      " THEN #{t}.id END, irs_a.recurrence_of_id, irs_a.id)"
   end
 
+  # Issues in the projects where the user may view recurrences. No join: Rails
+  # would rename its own join of projects in the queries that use this one.
+  def self.issues_with_visible_recurrences
+    Issue.where(project_id: Project.where(
+      Project.allowed_to_condition(User.current, :view_issue_recurrences)
+    ).select(:id))
+  end
+
+  # The templates of the series the user may see.
   def self.templates
-    Issue.where(template_condition(Issue.table_name))
+    issues_with_visible_recurrences.where(template_condition(Issue.table_name))
   end
 
   # Whether filters, columns and report criteria on series are offered in
@@ -60,10 +73,9 @@ class IssueRecurrenceSeries
   end
 
   # Filter values: the templates the user can see in +project+ (and its
-  # subprojects as Redmine displays them), in any project when nil, as far as
-  # the user may view recurrences there.
+  # subprojects as Redmine displays them), in any project when nil.
   def self.template_values(project)
-    scope = templates.visible.where(Project.allowed_to_condition(User.current, :view_issue_recurrences))
+    scope = templates.visible
     scope = scope.where(project.project_condition(Setting.display_subprojects_issues?)) if project
     scope.order(:id).pluck(:id, :subject).map { |id, subject| ["##{id}: #{subject}", id.to_s] }
   end
@@ -112,31 +124,36 @@ class IssueRecurrenceSeries
   def self.sql_for_filter(column, operator, value)
     case operator
     when '='
-      ids = issue_ids_by_template(value).values.flatten
+      ids = issue_ids_by_template(templates.where(id: value).ids).values.flatten
       ids.any? ? "#{column} IN (#{ids.join(',')})" : '1=0'
     when '!'
-      ids = issue_ids_by_template(value).values.flatten
+      ids = issue_ids_by_template(templates.where(id: value).ids).values.flatten
       ids.any? ? "(#{column} IS NULL OR #{column} NOT IN (#{ids.join(',')}))" : '1=1'
     when '*'
-      "#{template_sql} IS NOT NULL"
+      ids = templates.ids
+      ids.any? ? "#{template_sql} IN (#{ids.join(',')})" : '1=0'
     when '!*'
-      "#{template_sql} IS NULL"
+      ids = templates.ids
+      ids.any? ? "COALESCE(#{template_sql}, 0) NOT IN (#{ids.join(',')})" : '1=1'
     end
   end
 
-  # The series +issue+ belongs to, nil when none.
+  # The series +issue+ belongs to, nil when none or when the user may not see it.
   def self.for_issue(issue)
     template_id = Issue.where(id: issue.id).pick(Arel.sql(template_sql))
     return if template_id.nil?
 
     template = template_id == issue.id ? issue : Issue.find_by(id: template_id)
-    for_templates([template])[template.id] if template
+    return if template.nil? || !User.current.allowed_to?(:view_issue_recurrences, template.project)
+
+    for_templates([template])[template.id]
   end
 
   # The series of +templates+, by template id, computed in a fixed number of
   # queries. Hours of the time entries the user can see on the issues the user
-  # can see, as Spent time filtered on the series lists them; estimated time and
-  # count of those issues; subtask copies are not counted separately.
+  # can see, as Spent time filtered on the series lists them; estimated time of
+  # those issues as the issue list totals it, so a plugin that hides it in the
+  # list hides it here; count of those issues, without subtask copies.
   def self.for_templates(templates)
     ids_by_template = issue_ids_by_template(templates.map(&:id))
     ids = ids_by_template.values.flatten
@@ -144,6 +161,7 @@ class IssueRecurrenceSeries
     issues = Issue.visible.where(id: ids)
       .pluck(:id, :parent_id, :recurrence_of_id, :estimated_hours, :project_id)
       .index_by(&:first)
+    estimates = IssueQuery.new.total_for_estimated_hours(Issue.visible.where(id: ids).group(:id))
 
     templates.each_with_object({}) do |template, series|
       series_ids = ids_by_template[template.id] || []
@@ -153,7 +171,7 @@ class IssueRecurrenceSeries
         id == template.id ||
           (recurrence_of_id == template.id && !member_ids.include?(parent_id))
       end
-      estimated = visible.filter_map { |row| row[3] }
+      estimated = visible.filter_map { |row| row[3] if estimates.key?(row[0]) }
       series[template.id] = new(
         template,
         issues_count: counted.size,

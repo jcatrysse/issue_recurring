@@ -192,4 +192,26 @@ class IssueRecurrenceSeriesTest < ActiveSupport::TestCase
       .update_all(estimated_hours: nil)
     assert_nil IssueRecurrenceSeries.for_issue(@template).estimated_hours
   end
+
+  # A plugin that hides estimated time per project does so in the total of the
+  # issue list; here the total has to follow it.
+  def test_estimated_hours_are_those_of_the_issue_list_total
+    [@template, @copy1, @copy2].each { |issue| issue.update_columns(estimated_hours: 0.335) }
+    # The list rounds per issue, the series the sum
+    IssueQuery.any_instance.stubs(:total_for_estimated_hours)
+      .returns({@template.id => 0.34, @copy1.id => 0.34})
+    assert_in_delta 0.67, IssueRecurrenceSeries.for_issue(@template).estimated_hours, 0.0001
+    IssueQuery.any_instance.stubs(:total_for_estimated_hours).returns({})
+    assert_nil IssueRecurrenceSeries.for_issue(@template).estimated_hours
+  end
+
+  def test_series_needs_view_issue_recurrences_in_the_project_of_the_template
+    roles(:developer).remove_permission!(:view_issue_recurrences)
+    User.current = User.find(users(:alice).id)
+    assert_nil IssueRecurrenceSeries.for_issue(@copy1)
+    assert_nil IssueRecurring::RecurrenceOfQueryColumn.new.value(Issue.find(@copy1.id))
+    assert_empty IssueRecurrenceSeries.templates
+    assert_equal [nil], Issue.joins(IssueRecurrenceSeries.grouping_joins)
+      .distinct.pluck(Arel.sql(IssueRecurrenceSeries.grouping_sql))
+  end
 end

@@ -1,10 +1,10 @@
 module IssueRecurring
   # Column "Recurrence of" of the issue and time entry lists: the template of the
-  # series the issue (of the time entry) belongs to. Sorted and grouped by the
-  # same SQL as the filter; values are looked up once per issue and template.
+  # series the issue (of the time entry) belongs to. Values are looked up once per
+  # issue and template.
   class RecurrenceOfQueryColumn < QueryColumn
     def initialize
-      super(:recurrence_of, sortable: IssueRecurrenceSeries.template_sql, groupable: true,
+      super(:recurrence_of, sortable: IssueRecurrenceSeries.grouping_sql, groupable: true,
                             caption: :field_recurrence_of)
       @template_ids = {}
       @templates = {}
@@ -28,6 +28,7 @@ module IssueRecurring
 
     # Grouped queries count and total by template id; the groups are templates.
     def group_values(result)
+      load_templates(result.keys.compact.map(&:to_i))
       result.transform_keys { |id| template(id) }
     end
 
@@ -56,14 +57,21 @@ module IssueRecurring
          Issue.where.not(recurrence_of_id: nil).distinct.pluck(:recurrence_of_id)).to_set
     end
 
-    # The template, or "#id" when the user cannot see it (or it is gone), as
-    # core shows an issue it cannot link to.
+    # The template, or "#id" when the user cannot see it, as core shows an issue it
+    # cannot link to; nil when the user may not view the recurrences of its project.
     def template(id)
       return if id.nil?
 
-      @templates.fetch(id.to_i) do
-        issue = Issue.find_by(id: id)
-        @templates[id.to_i] = issue && issue.visible? ? issue : "##{id}"
+      load_templates([id.to_i]) unless @templates.key?(id.to_i)
+      @templates[id.to_i]
+    end
+
+    def load_templates(ids)
+      issues = Issue.where(id: ids).preload(:project, :status, :tracker).index_by(&:id)
+      ids.each do |id|
+        issue = issues[id]
+        issue = nil unless issue && User.current.allowed_to?(:view_issue_recurrences, issue.project)
+        @templates[id] = issue.nil? || issue.visible? ? issue : "##{id}"
       end
     end
   end
