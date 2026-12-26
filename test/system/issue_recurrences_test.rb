@@ -83,6 +83,19 @@ class IssueRecurrencesSystemTest < IssueRecurringSystemTestCase
     assert_equal [past, Date.current + 1], [recurrence.anchor_date, recurrence.date_limit]
   end
 
+  def test_schedule_from_dates_is_not_offered_for_an_issue_without_dates
+    {{start_date: nil, due_date: nil} => %w[last_issue_flexible last_issue_flexible_on_delay
+                                            date_fixed_after_close],
+     {start_date: Date.current, due_date: nil} => IssueRecurrence.anchor_modes.keys}.each do |dates, offered|
+      @issue1.update!(dates)
+      visit issue_path(@issue1)
+      within_issue_recurrences_panel { click_link t(:button_add) }
+      assert_selector '#recurrence-form', wait: 5
+      options = all('#recurrence_anchor_mode option:enabled')
+      assert_equal offered.sort, options.map { |option| option[:value] }.sort
+    end
+  end
+
   def test_show_issue_recurrences
     # TODO: randomize # of recurrences 0..N
     visit issue_path(@issue1)

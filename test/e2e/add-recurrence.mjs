@@ -1,7 +1,7 @@
 // Function: add a recurrence to an issue (Add link in the panel, AJAX form,
 // IssueRecurrencesController#new/#create, permission manage_issue_recurrences).
 import { e2e } from '../../.codex/e2e/lib.mjs';
-import { reset, fillRecurrence } from './helpers.mjs';
+import { rails, reset, fillRecurrence, projectPage } from './helpers.mjs';
 
 const ids = reset();
 const t = await e2e('add-recurrence');
@@ -45,6 +45,32 @@ await t.shot('created', 'Created: notice, description "every 1 week", next/predi
 await t.go(`/issues/${ids.panel}`);
 if ((await p().locator('#recurrences tr').count()) !== 1) t.problems.push('recurrence not shown after reload');
 await t.shot('after-reload', 'After a reload the recurrence is still there (saved)');
+
+// An issue without dates: only the schedules that need none can be chosen, and each can be saved.
+const undated = JSON.parse(rails(`
+issue = Issue.find(${ids.panel}).then { |i| Issue.create!(project: i.project, tracker: i.tracker, author: i.author, subject: 'Issue without dates', priority: i.priority) }
+puts
+print({id: issue.id, project: issue.project.name}.to_json)
+`).split('\n').pop());
+await projectPage(t, undated.project, 'issues', undated.id);
+await p().click('#issue_recurrences a:has-text("Add")');
+await p().waitForSelector('#recurrence-form');
+const choices = await p().locator('#recurrence_anchor_mode option:enabled').evaluateAll(all => all.map(o => o.value));
+if (choices.length !== 3 || choices.some(c => /_fixed$|fixed_after_close$/.test(c) && c !== 'date_fixed_after_close')) {
+  t.problems.push(`issue without dates: offered ${choices}`);
+}
+await p().waitForTimeout(1000);
+t.check('form of an issue without dates');
+await t.shot('without-dates', 'An issue without dates: no schedule from its dates can be chosen');
+for (const [i, choice] of choices.entries()) {
+  if (i) { await p().click('#issue_recurrences a:has-text("Add")'); await p().waitForSelector('#recurrence-form'); }
+  await p().selectOption('#recurrence_anchor_mode', choice);
+  await p().click('#recurrence-form input[type=submit]');
+  await p().waitForFunction(n => document.querySelectorAll('#recurrences tr').length === n, i + 1, { timeout: 10000 })
+    .catch(() => t.problems.push(`${choice}: not saved`));
+}
+await t.go(`/issues/${undated.id}`);
+if ((await p().locator('#recurrences tr').count()) !== choices.length) t.problems.push('issue without dates: not all kept');
 
 // Without manage_issue_recurrences: no Add link, and the request itself is refused.
 await t.login('reporter');

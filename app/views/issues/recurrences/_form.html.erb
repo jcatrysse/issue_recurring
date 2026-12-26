@@ -82,6 +82,9 @@
             $('#recurrence_creation_mode option[value="reopen"]').prop('selected') ||
             <%= (@issue.start_date || @issue.due_date).blank? ? 'true' : 'false' %>
            )
+    <% last_issue = @recurrence.last_issue || @issue %>
+    $('#recurrence_anchor_mode option[value="last_issue_fixed_after_close"]')
+      .prop('disabled', <%= (last_issue.start_date || last_issue.due_date).blank? ? 'true' : 'false' %>)
     $('#recurrence_anchor_mode option:selected:disabled').prop('selected', false);
 
     $('#recurrence_include_subtasks option').filter('[value="false"]')
