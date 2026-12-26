@@ -157,6 +157,15 @@ class IssueRecurringIntegrationTestCase < Redmine::IntegrationTest
     assert_raises(ActiveRecord::RecordNotFound) { issue.reload }
   end
 
+  # Redmine deletes a project in a job, that only logs its errors
+  def destroy_project(project)
+    perform_enqueued_jobs do
+      delete project_path(project), params: {confirm: project.identifier}
+    end
+    assert_redirected_to admin_projects_path
+    assert_not Project.exists?(project.id)
+  end
+
   def update_plugin_settings(**s)
     assert User.find(session[:user_id]).admin
     settings = Setting.plugin_issue_recurring.merge(s)

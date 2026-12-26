@@ -3324,6 +3324,55 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
     end
   end
 
+  def test_deleting_last_issue_needs_no_permission_to_manage_recurrences
+    @issue1.update!(start_date: Date.new(2018, 9, 15), due_date: Date.new(2018, 9, 20))
+    recurrence = create_recurrence
+    travel_to(Date.new(2018, 9, 22))
+    r1, r2 = renew_all(2)
+    roles = users(:alice).roles_for_project(@issue1.project)
+    roles.each { |role| role.remove_permission! :manage_issue_recurrences, :edit_issues }
+
+    destroy_issue(r2)
+    assert_equal r1, recurrence.reload.last_issue
+  end
+
+  def test_deleting_project_with_last_recurrence_and_project_with_schedule
+    @issue1.update!(start_date: Date.new(2018, 9, 15), due_date: Date.new(2018, 9, 20))
+    recurrence = create_recurrence
+    travel_to(Date.new(2018, 9, 22))
+    r1, r2 = renew_all(2)
+    other = Project.create!(name: 'Other', identifier: 'other')
+    r2.update_columns(project_id: other.id)
+    @issue1.project.disable_module!(:issue_recurring)
+    logout_user
+    log_user 'admin', 'foo'
+
+    destroy_project(other)
+    assert_equal r1, recurrence.reload.last_issue
+
+    destroy_project(@issue1.project)
+    assert_not IssueRecurrence.exists?(recurrence.id)
+    assert_not Issue.exists?(r1.id)
+  end
+
+  # Issues of a project are deleted in the order the database returns them
+  def test_deleting_project_with_recurrences_deleted_before_their_schedule
+    @issue1.update!(start_date: Date.new(2018, 9, 15), due_date: Date.new(2018, 9, 20))
+    project = @issue1.project
+    create_recurrence
+    travel_to(Date.new(2018, 9, 22))
+    renew_all(2)
+    [Project::STATUS_ACTIVE, Project::STATUS_CLOSED, Project::STATUS_ARCHIVED].each do |status|
+      project.update_columns(status: status)
+      ActiveRecord::Base.transaction do
+        project.reload.issues.sort_by { |issue| -issue.id }.each { |issue| issue.reload.destroy }
+        assert_empty project.issues.reload
+        assert_equal 0, IssueRecurrence.count
+        raise ActiveRecord::Rollback
+      end
+    end
+  end
+
   def test_deleting_not_first_nor_last_issue_keeps_recurrence_and_reference_of_unchanged
     @issue1.update!(start_date: Date.new(2018,9,15), due_date: Date.new(2018,9,20))
 

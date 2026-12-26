@@ -49,7 +49,8 @@ module IssueRecurring
         return if self.recurrence_of.blank?
         r = self.recurrence_of.recurrences.find_by(last_issue: self)
         return if r.nil?
-        r.update!(last_issue: r.issue.recurrence_copies.last)
+        # Whoever may delete the issue or its project need not be able to edit recurrences
+        r.update_columns(last_issue_id: r.issue.recurrence_copies.last&.id)
       end
 
       def default_reassign
