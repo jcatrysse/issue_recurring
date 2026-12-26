@@ -15,9 +15,17 @@ t.check('open edit form');
 if ((await p().locator('#recurrence_mode').inputValue()) !== 'weekly') t.problems.push('edit form does not show the saved mode');
 await t.shot('form', 'Edit opens the form with the saved values (every 1 week)');
 
-// Invalid: count limit 0 (the browser's min=1 is removed to reach the server).
-await fillRecurrence(p(), { limit_mode: 'count_limit' });
-await p().evaluate(() => { const e = document.getElementById('recurrence_count_limit'); e.removeAttribute('min'); e.value = 'x'; });
+// Invalid: a count limit without a number, the browser keeps the form back.
+await fillRecurrence(p(), { limit_mode: 'count_limit', count_limit: '' });
+await p().click('#recurrence-form input[type=submit]');
+await t.settle();
+t.check('submit without count limit');
+if (!(await p().locator('#recurrence_count_limit:invalid').count())) t.problems.push('empty count limit accepted');
+const limit = rails(`print IssueRecurrence.find(${rid}).count_limit.inspect`).split('\n').pop();
+if (limit !== 'nil') t.problems.push(`invalid edit changed count limit to ${limit}`);
+await fillRecurrence(p(), { limit_mode: 'no_limit' });
+
+// Invalid: multiplier 0 (the browser's min=1 is removed to reach the server).
 await fillRecurrence(p(), { multiplier: 0 });
 await p().evaluate(() => document.getElementById('recurrence_multiplier').removeAttribute('min'));
 await p().click('#recurrence-form input[type=submit]');
