@@ -15,6 +15,10 @@
 // Every navigation records the HTTP status, JavaScript errors and failed asset or
 // XHR requests; done() fails the run when any of them was not expected, and
 // writes <out>/<name>.md with one line per screenshot (caption, user, URL).
+//
+// RMP_E2E_BROWSER=firefox, RMP_E2E_WIDTH=400 and RMP_E2E_DARK=1 run a scenario in
+// another browser, at another width or in dark mode; RMP_E2E_IDLE=1500 waits less
+// than 5 s for a page that never falls silent.
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -41,13 +45,14 @@ const PASSWORDS = {
 // 3.x and its /rup_cable), so wait for it a few seconds at most.
 async function settle(page) {
   await page.waitForLoadState('load').catch(() => {});
-  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+  await page.waitForLoadState('networkidle', { timeout: Number(process.env.RMP_E2E_IDLE) || 5000 }).catch(() => {});
 }
 
 export async function e2e(name, { width = 1366, height = 900 } = {}) {
-  const { chromium } = loadPlaywright();
+  const browserName = process.env.RMP_E2E_BROWSER || 'chromium';
+  width = Number(process.env.RMP_E2E_WIDTH) || width;
   fs.mkdirSync(OUT, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await loadPlaywright()[browserName].launch();
   let context, page, user = 'anonymous';
   const shots = [];
   const problems = [];
@@ -55,7 +60,9 @@ export async function e2e(name, { width = 1366, height = 900 } = {}) {
 
   async function newContext() {
     if (context) await context.close();
-    context = await browser.newContext({ viewport: { width, height } });
+    context = await browser.newContext({
+      viewport: { width, height }, colorScheme: process.env.RMP_E2E_DARK === '1' ? 'dark' : 'light',
+    });
     page = await context.newPage();
     page.on('pageerror', e => pending.js.push(String(e.message || e).split('\n')[0]));
     page.on('console', m => {

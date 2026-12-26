@@ -10,9 +10,9 @@ class RenewHelperTest < ActiveSupport::TestCase
     :roles, :members, :member_roles, :enabled_modules, :workflow_transitions,
     :custom_fields, :enumerations
 
-  # test_renew_anchor_mode_fixed_one_issue_date_not_set fails now and then with
-  # only "Last issue is invalid" (Jan, 2026-10-07, issue_recurring-q4: collect
-  # more information the next time). The renew_all helper names the reason.
+  # test_renew_anchor_mode_fixed_one_issue_date_not_set failed now and then with
+  # only "Last issue is invalid" (issue_recurring-q4). The renew_all helper names
+  # the reason, which led to the cause: see renew_each_schedule_test.rb.
   def test_renew_all_reports_why_the_last_issue_is_invalid
     User.current = users(:alice)
     last_issue = issues(:issue_02)

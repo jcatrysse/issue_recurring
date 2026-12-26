@@ -96,7 +96,7 @@ await expect('panel line on a recurrence',
     'Total (3 issues): Estimated time: 9.00 h, Spent time: 14.50 h');
 await t.shot('issue-panel', 'Recurrence #' + ids.copy + ': the Recurrences panel shows the total of the whole series (template, 2 recurrences, their subtasks and a follow-up subtask added by hand)');
 if (!before) {
-  await t.page.click('#issue_recurrences p.recurrence-series a');
+  await t.page.locator('#issue_recurrences p.recurrence-series a').last().click();
   await t.settle();
   t.check('click series link');
   await expect('linked list total', (await text('p.query-totals .total-for-hours .value')) === '14.50');
