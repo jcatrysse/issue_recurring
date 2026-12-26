@@ -8,8 +8,10 @@ module IssueRecurring
       has_many :recurrences, class_name: 'IssueRecurrence', dependent: :destroy
 
       belongs_to :recurrence_of, class_name: 'Issue', validate: true
-      has_many :recurrence_copies, class_name: 'Issue', foreign_key: 'recurrence_of_id',
-        dependent: :nullify
+      # Without the issue itself, its own recurrence once a schedule has reopened it:
+      # clearing that while the issue is deleted makes it stale
+      has_many :recurrence_copies, ->(issue) { where.not(id: issue.id) }, class_name: 'Issue',
+        foreign_key: 'recurrence_of_id', dependent: :nullify
 
       after_destroy :substitute_if_last_issue
       before_validation :drop_recurrences_not_manageable, on: :create

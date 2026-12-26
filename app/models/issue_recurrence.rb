@@ -163,11 +163,11 @@ class IssueRecurrence < ActiveRecord::Base
 
   # Most recent copy left of the ones this schedule can have made. Copies refer to the
   # issue only: a subtask copied along has the copy as its parent, and the last issue of
-  # another schedule, or the issue itself when that one reopens it, is not from this one.
+  # another schedule is not from this one.
   def latest_copy
     copies = self.issue.recurrence_copies
     others = self.issue.recurrences.where.not(id: self.id).pluck(:last_issue_id).compact
-    own = copies.where.not(id: [self.issue_id, *others])
+    own = copies.where.not(id: others)
     own.where(parent_id: nil).or(own.where.not(parent_id: copies.select(:id))).last
   end
 

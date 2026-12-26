@@ -77,4 +77,12 @@ class LatestCopyTest < ActiveSupport::TestCase
     copy.reload.destroy
     assert_nil recurrence.reload.last_issue
   end
+
+  def test_deletes_an_issue_that_has_been_reopened
+    recurrence = schedule(template, creation_mode: :reopen, anchor_mode: :last_issue_flexible)
+    renew(recurrence)
+    assert_equal recurrence.issue, recurrence.issue.reload.recurrence_of
+
+    assert_difference('IssueRecurrence.count' => -1, 'Issue.count' => -1) { recurrence.issue.destroy }
+  end
 end

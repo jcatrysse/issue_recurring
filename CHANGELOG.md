@@ -33,6 +33,7 @@ Fixes:
 * deleting a schedule asks for confirmation
 * dates of recurrences counted from a start or due date that redmine_issue_field_visibility hides from the user are not shown
 * deleting the last recurrence of a schedule no longer makes a subtask copied along, or the last recurrence of another schedule, the last one
+* an issue that has been reopened by its schedule can be deleted; it was refused with an empty page (409)
 * the recurrence form no longer offers a schedule from the planned dates for an issue without dates, saving it was refused
 * error messages in the recurrence form and its preview name the field: _Repeat every must be greater than 0_
 * edit, delete and add icons on Redmine 7 (SVG sprite)
