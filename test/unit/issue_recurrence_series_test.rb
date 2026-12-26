@@ -50,6 +50,33 @@ class IssueRecurrenceSeriesTest < ActiveSupport::TestCase
     assert_equal @template.id, ids[@subtask_copy2.id]
   end
 
+  def test_time_report_has_one_row_per_series_and_period
+    date = Date.new(2026, 3, 2)
+    log_time(@template, 1.25, spent_on: date)
+    log_time(@copy1, 2, spent_on: date + 1)
+    log_time(@manual, 4, spent_on: date + 8)
+    log_time(@copy2, 8, spent_on: date >> 1)
+    log_time(@other, 16, spent_on: date)
+    log_time(@other, 32, spent_on: date + 1)
+    report = lambda do |criteria, columns|
+      Redmine::Helpers::TimeReport.new(@template.project, criteria, columns,
+                                       TimeEntryQuery.new(name: '_').base_scope)
+    end
+    rows = ->(r, *names) { r.hours.map { |row| row.values_at(*names, 'hours') }.sort_by(&:to_s) }
+
+    r = report.call(%w[recurrence_of], 'month')
+    assert_equal [[@template.id, '2026-3', 7.25], [@template.id, '2026-4', 8.0],
+                  [nil, '2026-3', 48.0]].sort_by(&:to_s), rows.call(r, 'recurrence_of', 'month')
+    assert_equal %w[2026-3 2026-4], r.periods
+    assert_equal 63.25, r.total_hours
+
+    r = report.call(%w[recurrence_of issue], 'week')
+    assert_equal [[@template.id, @template.id, '2026-10', 1.25],
+                  [@template.id, @copy1.id, '2026-10', 2.0], [@template.id, @manual.id, '2026-11', 4.0],
+                  [@template.id, @copy2.id, '2026-14', 8.0], [nil, @other.id, '2026-10', 48.0]]
+      .sort_by(&:to_s), rows.call(r, 'recurrence_of', 'issue', 'week')
+  end
+
   def test_template_without_schedules_keeps_its_series
     @recurrence.destroy!
     ids = template_ids(@template, @copy2, @manual)

@@ -224,9 +224,30 @@ entries) in both databases. Milliseconds, "before" is `1f77d64`.
 | Issues grouped, all projects | 1591 (547 queries) | 1222 (86 queries) | 6127 (517) | 6457 (90) |
 
 Deciding per series who may see it costs 0.02 to 0.3 s. The pages used every day, the issue page and
-the module tab, stay under 0.35 s on PostgreSQL. The report over all projects spends two thirds of
-its time in Redmine's own Ruby code that adds up the rows of 320 series; with a period, a project or
-the link "Report" it is much faster. On MySQL core's own lists over all projects are as slow as ours.
+the module tab, stay under 0.35 s on PostgreSQL. On MySQL core's own lists over all projects are as
+slow as ours.
+
+**The report over all projects, made faster** (2026-12-26)
+
+Same data and user, a year of 320 series, best of two. Milliseconds, "before" is `f641dd4`.
+
+| report by "Recurrence of", all projects | PostgreSQL 16 before | now | MySQL 8.0 before | now |
+|---|---|---|---|---|
+| per month | 10515 | 4092 | 16472 | 9058 |
+| per month, CSV | 9550 | 3832 | 17018 | 8720 |
+| per month, second criterion Activity | 16605 | 4634 | 23595 | 9943 |
+| per week | 10842 | 5251 | 18396 | 10115 |
+| per day | 11545 | 11779 | 19023 | 16928 |
+
+- Core sums the hours per day whatever the period, here 86,000 rows, and goes through all of them for
+  each row of the report: 4.4 s for 320 series, more with a second criterion. `TimeReportPatch#run`
+  adds them up per period first, in reports by this criterion only.
+- The query looked for an ancestor for every time entry. It now does so for subtasks that are no
+  recurrence themselves, the only ones that need it: 3.3 to 2.0 s, on MySQL 10.0 to 7.2 s, of which
+  core's own part of the query takes 4.5 s.
+- The rows are the same as before, compared one by one, HTML and CSV. Their order is not fixed: core
+  sorts nothing, so it follows the plan the database chooses.
+- Per day there is nothing to add up beforehand.
 
 ## What we want
 

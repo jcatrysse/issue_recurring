@@ -43,10 +43,12 @@ class IssueRecurrenceSeries
       " ON irs_t.issue_id = #{t}.id" \
       " LEFT OUTER JOIN (SELECT DISTINCT recurrence_of_id FROM #{t}" \
       " WHERE recurrence_of_id IS NOT NULL) irs_c ON irs_c.recurrence_of_id = #{t}.id" \
-      " LEFT OUTER JOIN #{t} irs_a ON irs_a.id = (SELECT irs_x.id FROM #{t} irs_x" \
+      " LEFT OUTER JOIN #{t} irs_a ON irs_a.id =" \
+      " CASE WHEN #{t}.parent_id IS NOT NULL AND #{t}.recurrence_of_id IS NULL THEN" \
+      " (SELECT irs_x.id FROM #{t} irs_x" \
       " WHERE irs_x.root_id = #{t}.root_id AND irs_x.lft < #{t}.lft AND irs_x.rgt > #{t}.rgt" \
       " AND (irs_x.recurrence_of_id IS NOT NULL OR #{template_condition('irs_x')})" \
-      " ORDER BY irs_x.lft DESC LIMIT 1)" \
+      " ORDER BY irs_x.lft DESC LIMIT 1) END" \
       " LEFT OUTER JOIN (#{issues_with_visible_recurrences.select(:id).to_sql}) irs_s" \
       " ON irs_s.id = COALESCE(#{t}.recurrence_of_id," \
       " CASE WHEN (irs_t.issue_id IS NOT NULL OR irs_c.recurrence_of_id IS NOT NULL)" \
