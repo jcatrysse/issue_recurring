@@ -533,6 +533,39 @@ class RecurrenceSeriesTest < IssueRecurringIntegrationTestCase
     assert_nil last.at_css('a')
   end
 
+  # redmine_view_issue_description refuses the page of an issue to who may not view
+  # its description, unless it is assigned to them, and leaves out core's links to it.
+  def test_no_links_to_issues_another_plugin_does_not_let_the_user_open
+    linked = !Redmine::Plugin.installed?(:redmine_view_issue_description)
+    roles(:developer).remove_permission!(:view_issue_description)
+    [@template, @copy2].each { |issue| issue.update_columns(assigned_to_id: users(:bob).id) }
+    @copy1.update_columns(assigned_to_id: users(:alice).id)
+
+    get issue_path(@copy1)
+    assert_response :success
+    assert_select '#issue_recurrences p', text: /This is a recurrence of ##{@template.id}: #{@template.subject}/
+    assert_select '#issue_recurrences a[href=?]', issue_path(@template), count: linked ? 1 : 0
+
+    @template.update_columns(assigned_to_id: users(:alice).id)
+    get issue_path(@template)
+    assert_response :success
+    assert_select "#recurrence-#{@recurrence.id} td.description", text: /##{@copy2.id}/
+    assert_select '#issue_recurrences a[href=?]', issue_path(@copy2), count: linked ? 1 : 0
+
+    @template.update_columns(assigned_to_id: users(:bob).id)
+    [
+      project_recurrences_path(@project),
+      project_issues_path(@project, issues_filter('=', [@template.id], group_by: 'recurrence_of')),
+      project_time_entries_path(@project, c: %w(hours recurrence_of)),
+      report_project_time_entries_path(@project, criteria: ['recurrence_of'], columns: 'month')
+    ].each do |path|
+      get path
+      assert_response :success
+      assert_includes response.body, "##{@template.id}"
+      assert_equal linked, css_select("#content a[href='#{issue_path(@template)}']").any?, path
+    end
+  end
+
   def test_reopened_issue_is_not_shown_as_a_recurrence_of_itself
     issue = issues(:issue_03)
     issue.update!(start_date: Date.current - 5, due_date: Date.current - 5)

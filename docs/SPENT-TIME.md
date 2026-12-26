@@ -167,7 +167,9 @@ are out of the picture.
    estimated time. Alternative: a link on "(3 issues)", a number that leaves the subtasks out and
    would not match the list.
 6. *Links to issues* are core's `link_to_issue`, so a plugin that refuses an issue page can leave the
-   link out; the subject stands next to the link, as everywhere in Redmine.
+   link out; the subject stands next to the link, as everywhere in Redmine. A test
+   covers the panel, the module tab, both lists and the report, with and without
+   `redmine_view_issue_description`.
 
 **q4, the intermittent test.** Not the test but the product. Renewing saved a schedule in a validation
 context of its own, and Rails then validates every schedule of the issue with it. A schedule that had
