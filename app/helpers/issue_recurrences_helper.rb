@@ -1,6 +1,6 @@
 module IssueRecurrencesHelper
   def issue_link(r)
-    link_to "##{r.issue.id}: #{r.issue.subject}", issue_path(r.issue)
+    recurrence_issue_link(r.issue)
   end
 
   def mode(r)
@@ -33,16 +33,17 @@ module IssueRecurrencesHelper
     end
   end
 
-  def series_estimated_hours(series)
-    return if series.template.disabled_core_fields.include?('estimated_hours')
-
-    series.estimated_hours
+  def series_estimated_hours?(series)
+    !series.template.disabled_core_fields.include?('estimated_hours')
   end
 
   # Totals over the series of the list, in core's query totals markup.
-  def recurrence_series_totals_tag(series, spent_time)
-    estimated = series.filter_map { |s| series_estimated_hours(s) }
-    totals = [[l(:field_estimated_hours), 'estimated-hours', estimated.sum]]
+  def recurrence_series_totals_tag(series, estimated_time, spent_time)
+    totals = []
+    if estimated_time
+      estimated = series.select { |s| series_estimated_hours?(s) }.filter_map(&:estimated_hours)
+      totals << [l(:field_estimated_hours), 'estimated-hours', estimated.sum]
+    end
     totals << [l(:label_spent_time), 'spent-hours', series.sum(&:spent_hours)] if spent_time
     tags = totals.map do |label, css, value|
       content_tag('span', safe_join([content_tag('span', "#{label}:"), ' ',

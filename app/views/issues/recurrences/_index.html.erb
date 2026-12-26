@@ -1,3 +1,6 @@
+<% if (totals = recurrence_series_totals(@issue)) %>
+  <p class="recurrence-series"><%= totals %></p>
+<% end %>
 <% if @recurrences.present? %>
   <table class="list odd-even">
     <% @recurrences.each do |r| %>

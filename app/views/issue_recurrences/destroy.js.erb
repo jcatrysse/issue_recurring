@@ -1,2 +1,11 @@
 <%= render partial: 'issue_recurrences/flash' %>
-$('#recurrence-<%= @recurrence.id %>').remove();
+<% if @series %>
+  <%# The delete links are in the last column: keep a narrow table scrolled there %>
+  var scrolled = $('#project_recurrences_list .autoscroll').scrollLeft();
+  $('#project_recurrences_list')
+    .html('<%= escape_javascript(render partial: 'issue_recurrences/index') %>')
+    .find('.autoscroll').scrollLeft(scrolled);
+<% else %>
+  $('#recurrences')
+    .html('<%= escape_javascript(render partial: 'issues/recurrences/index') %>');
+<% end %>

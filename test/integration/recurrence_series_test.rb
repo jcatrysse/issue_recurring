@@ -161,9 +161,13 @@ class RecurrenceSeriesTest < IssueRecurringIntegrationTestCase
   def test_issue_page_series_link_shows_the_same_total
     with_settings timespan_format: 'decimal' do
       get issue_path(@copy2)
-      href = css_select('#issue_recurrences p.recurrence-series a').first['href']
-      get href, params: {t: ['hours']}
+      issues_link, time_link = css_select('#issue_recurrences p.recurrence-series a')
+      get time_link['href'], params: {t: ['hours']}
       assert_total_hours '21.00'
+      get issues_link['href']
+      assert_response :success
+      assert_select 'p.query-totals .total-for-estimated-hours .value', '9.00'
+      assert_select 'p.query-totals .total-for-spent-hours .value', '21.00'
     end
   end
 
@@ -309,6 +313,22 @@ class RecurrenceSeriesTest < IssueRecurringIntegrationTestCase
                  counts)
   end
 
+  def test_lists_sorted_by_recurrence_of
+    build_second_series
+    ids = [@template, @template2].map(&:id).sort
+    [['asc', ids], ['desc', ids.reverse]].each do |direction, expected|
+      get project_issues_path(@project, issues_filter('*', [], sort: "recurrence_of:#{direction}"))
+      assert_response :success
+      assert_equal expected.map { |id| issue_path(id) },
+        css_select('table.issues td.recurrence_of a').pluck('href').uniq
+      columns = {c: %w(issue recurrence_of hours), sort: "recurrence_of:#{direction}"}
+      get project_time_entries_path(@project, series_filter('*').merge(columns))
+      assert_response :success
+      assert_equal expected.map { |id| issue_path(id) },
+        css_select('table.time-entries td.recurrence_of a').pluck('href').uniq
+    end
+  end
+
   def test_issue_list_needs_view_issue_recurrences
     roles(:developer).remove_permission!(:view_issue_recurrences)
     get project_issues_path(@project, issues_filter('=', [@template.id]))
@@ -348,5 +368,171 @@ class RecurrenceSeriesTest < IssueRecurringIntegrationTestCase
     assert_response :success
     assert_select 'select#criterias option[value=recurrence_of]', 0
     assert_select '#time-report', 0
+  end
+
+  # A series in a project where alice may see issues and time, not recurrences.
+  def build_series_in_other_project
+    project = Project.create!(
+      name: 'Other', identifier: 'other-project', is_public: true, tracker_ids: [@template.tracker_id],
+      enabled_module_names: %w(issue_tracking time_tracking issue_recurring)
+    )
+    build_second_series
+    [@template2, @copy2_1].each { |issue| issue.reload.update!(project: project) }
+    project
+  end
+
+  def test_global_lists_leave_out_series_the_user_may_not_see
+    build_series_in_other_project
+    all = {set_filter: 1, f: ['status_id'], op: {status_id: '*'}, group_by: 'recurrence_of'}
+    with_settings timespan_format: 'decimal' do
+      get issues_path(all.merge(c: ['subject', 'recurrence_of']))
+      assert_response :success
+      assert_select "#issue-#{@copy2_1.id}"
+      assert_equal [issue_path(@template)] * 7,
+        css_select('table.issues td.recurrence_of a').pluck('href')
+      assert_select 'tr.group', 2
+      assert_select 'tr.group:has(.name a) .count', '7'
+      assert_select "tr.group .name a[href='#{issue_path(@template)}']"
+      get issues_path(issues_filter('*'))
+      assert_select 'table.issues tr.issue', 7
+      get issues_path(issues_filter('!*'))
+      assert_select "#issue-#{@copy2_1.id}"
+      assert_select 'table.issues tr.issue', 3
+      get issues_path(issues_filter('=', [@template2.id]))
+      assert_select 'table.issues tr.issue', 0
+
+      get time_entries_path(series_filter('*'))
+      assert_total_hours '21.00'
+      get time_entries_path(series_filter('!*'))
+      assert_total_hours '12.00'
+      get report_time_entries_path(criteria: ['recurrence_of'], columns: 'year')
+      assert_select '#time-report tr.last-level', 2
+      assert_select "#time-report a[href='#{issue_path(@template2)}']", 0
+    end
+  end
+
+  # The project of the template decides, so no hours of a series get lost.
+  def test_recurrence_moved_to_a_project_without_recurrences_stays_in_its_series
+    project = Project.create!(name: 'Other', identifier: 'other-project', is_public: true,
+                              enabled_module_names: %w(issue_tracking time_tracking),
+                              tracker_ids: [@template.tracker_id])
+    @copy2.reload.update!(project: project)
+    with_settings timespan_format: 'decimal' do
+      get time_entries_path(series_filter('*'))
+      assert_total_hours '21.00'
+      get report_time_entries_path(criteria: ['recurrence_of'], columns: 'year')
+      row = css_select('#time-report tr.last-level').detect { |r| r.at_css('td.name a') }
+      assert_equal '21.00', row.css('td.hours').last.text.strip
+      get project_recurrences_path(@project)
+      assert_select '#project_recurrences td.spent_hours', '21.00'
+      assert_select '#project_recurrences td.estimated_hours a[href^=?]', issues_path + '?'
+    end
+  end
+
+  def test_issue_page_totals_follow_the_schedules_without_reload
+    issue = issues(:issue_03)
+    issue.update!(start_date: Date.current, due_date: Date.current, estimated_hours: 2)
+    get issue_path(issue)
+    assert_select '#recurrences p.recurrence-series', 0
+    recurrence = create_recurrence(issue)
+    assert_includes response.body, 'recurrence-series'
+    assert_includes response.body, recurrence_href = "recurrence-#{recurrence.id}"
+    delete issue_recurrence_path(recurrence), xhr: true
+    assert_response :success
+    assert_match(/\$\('#recurrences'\)\s*\.html\('/, response.body)
+    assert_not_includes response.body, 'recurrence-series'
+    assert_not_includes response.body, recurrence_href
+  end
+
+  def test_module_tab_totals_follow_a_deleted_schedule_without_reload
+    second = schedule(@template, mode: :weekly)
+    with_settings timespan_format: 'decimal' do
+      get project_recurrences_path(@project)
+      href = css_select("#recurrence-#{@recurrence.id} a.icon-del").first['href']
+      delete href, xhr: true
+      list = deleted_from_list
+      assert_nil list.at_css("#recurrence-#{@recurrence.id}")
+      assert_equal ['9.00', '21.00'],
+        list.css("#recurrence-#{second.id} td.estimated_hours, #recurrence-#{second.id} td.spent_hours")
+          .map { |td| td.text.strip }
+      assert_equal '21.00', list.at_css('.total-for-spent-hours .value').text
+
+      delete list.at_css("#recurrence-#{second.id} a.icon-del")['href'], xhr: true
+      list = deleted_from_list
+      assert_nil list.at_css('table')
+      assert_nil list.at_css('.query-totals')
+      assert_equal I18n.t(:label_no_data), list.at_css('.nodata').text
+    end
+  end
+
+  # The list that the response of a deletion puts on the module tab.
+  def deleted_from_list
+    assert_response :success
+    html = response.body[/\$\('#project_recurrences_list'\)\s*\.html\('(.*)'\)\s*\.find/m, 1]
+    assert html, response.body
+    Nokogiri::HTML5.fragment(html.gsub('\\n', "\n").gsub(/\\(.)/m, '\1'))
+  end
+
+  def test_module_tab_without_estimated_time_field
+    @template.tracker.update!(core_fields: Tracker::CORE_FIELDS - ['estimated_hours'])
+    get project_recurrences_path(@project)
+    assert_response :success
+    assert_select '#project_recurrences th', text: 'Spent time'
+    assert_select '#project_recurrences th', text: 'Estimated time', count: 0
+    assert_select '#project_recurrences td.estimated_hours', 0
+    assert_select 'p.query-totals .total-for-estimated-hours', 0
+  end
+
+  def test_module_tab_estimated_time_links_to_the_issues_of_the_series
+    with_settings timespan_format: 'decimal' do
+      get project_recurrences_path(@project)
+      get css_select('#project_recurrences td.estimated_hours a').first['href']
+      assert_response :success
+      assert_select 'table.issues tr.issue', 7
+      assert_select 'p.query-totals .total-for-estimated-hours .value', '9.00'
+      assert_select 'p.query-totals .total-for-spent-hours .value', '21.00'
+    end
+  end
+
+  def test_issues_the_user_cannot_see_are_numbers_without_link
+    @template.update_columns(is_private: true, author_id: users(:bob).id, assigned_to_id: users(:bob).id)
+    @subtask_copy2.reload
+    get issue_path(@copy2)
+    assert_response :success
+    panel = css_select('#issue_recurrences').first
+    assert_includes panel.text.squish, "This is a recurrence of ##{@template.id}"
+    assert_not_includes panel.text, @template.subject
+    assert_nil panel.at_css("a[href='#{issue_path(@template)}']")
+
+    @template.update_columns(is_private: false)
+    @copy2.update_columns(is_private: true, author_id: users(:bob).id, assigned_to_id: users(:bob).id)
+    get issue_path(@template)
+    last = css_select("#recurrence-#{@recurrence.id} td.description")[1]
+    assert_includes last.text, "##{@copy2.id}"
+    assert_nil last.at_css('a')
+  end
+
+  def test_reopened_issue_is_not_shown_as_a_recurrence_of_itself
+    issue = issues(:issue_03)
+    issue.update!(start_date: Date.current - 5, due_date: Date.current - 5)
+    renew(schedule(issue, creation_mode: :reopen, anchor_mode: :last_issue_flexible))
+    assert_equal issue.id, issue.reload.recurrence_of_id
+    get issue_path(issue)
+    assert_select '#issue_recurrences'
+    assert_not_includes css_select('#issue_recurrences').text, 'This is a recurrence of'
+  end
+
+  # Core's column "Estimated remaining time" with the series as filter and group.
+  def test_issue_list_estimated_remaining_time_per_series
+    @copy1.reload.update!(done_ratio: 50)
+    with_settings timespan_format: 'decimal' do
+      get project_issues_path(@project, issues_filter('=', [@template.id], group_by: 'recurrence_of',
+                                                      c: ['subject', 'estimated_remaining_hours'],
+                                                      t: ['estimated_remaining_hours']))
+      assert_response :success
+      # Three recurrences of 2 + 1 hours, half of the 2 hours of the first copy done
+      assert_select 'tr.group .total-for-estimated-remaining-hours .value', '8.00'
+      assert_select 'p.query-totals .total-for-estimated-remaining-hours .value', '8.00'
+    end
   end
 end

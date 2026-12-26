@@ -74,10 +74,16 @@ module IssueRecurring
       t("#{TRANSLATION_ROOT}.limit_mode_options").map { |k,v| [v, k] }
     end
 
+    # Core's link to an issue, that other plugins adapt; just the number of an issue
+    # the user cannot see.
+    def recurrence_issue_link(issue, subject: true)
+      issue.visible? ? link_to_issue(issue, tracker: false, subject: subject) : "##{issue.id}"
+    end
+
     def last_recurrence(r, intro=true)
       s = intro ? "#{t '.last_recurrence'} " : ""
       if r.last_issue.present?
-        s += "#{link_to("##{r.last_issue.id}", issue_path(r.last_issue))}"
+        s += recurrence_issue_link(r.last_issue, subject: false)
       else
         s += "-"
       end
@@ -111,8 +117,8 @@ module IssueRecurring
         remote: true, class: 'icon icon-edit'
     end
 
-    def delete_button(r)
-      link_to sprite_icon('del', l(:button_delete)), issue_recurrence_path(r),
+    def delete_button(r, **params)
+      link_to sprite_icon('del', l(:button_delete)), issue_recurrence_path(r, params),
         method: :delete, remote: true, class: 'icon icon-del'
     end
 
@@ -125,7 +131,9 @@ module IssueRecurring
       totals = []
       if series.estimated_hours &&
           !series.template.disabled_core_fields.include?('estimated_hours')
-        totals << "#{l(:field_estimated_hours)}: #{l_hours_short(series.estimated_hours)}"
+        totals << safe_join(["#{l(:field_estimated_hours)}: ",
+                             link_to(l_hours_short(series.estimated_hours),
+                                     recurrence_series_issues_path(series))])
       end
       if series.spent_hours > 0 && User.current.allowed_to?(:view_time_entries, issue.project)
         totals << safe_join(["#{l(:label_spent_time)}: ",
@@ -136,6 +144,17 @@ module IssueRecurring
 
       safe_join(["#{l(:label_total)} (#{l(:label_x_issues, count: series.issues_count)}): ",
                  safe_join(totals, ', ')])
+    end
+
+    # Issues of the series with their estimated and spent time, the way the page of a
+    # version links its estimated time; across projects when the series is.
+    def recurrence_series_issues_path(series)
+      _project_issues_path(
+        (series.template.project if series.single_project?),
+        set_filter: 1, status_id: '*', recurrence_of: series.template.id,
+        c: [:status, :subject, :start_date, :due_date, :estimated_hours, :spent_hours],
+        t: [:estimated_hours, :spent_hours]
+      )
     end
 
     # Spent time filtered on the series; across projects when the series is.
