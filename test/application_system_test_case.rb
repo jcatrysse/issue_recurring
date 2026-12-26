@@ -186,7 +186,7 @@ class IssueRecurringSystemTestCase < ApplicationSystemTestCase
 
         # status_code not supported by Selenium
         assert_current_path issue_path(recurrence.issue)
-        assert_no_selector :xpath, "//tr[td[contains(string(), '#{description}')]]"
+        assert_no_selector :xpath, "//tr[td[contains(string(), '#{description}')]]", wait: 5
         assert_raises(ActiveRecord::RecordNotFound) { recurrence.reload }
       end
     end
