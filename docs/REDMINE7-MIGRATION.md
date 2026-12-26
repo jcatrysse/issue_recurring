@@ -107,7 +107,9 @@ rake tasks. Scenarios in `test/e2e/`, screenshots and tables in `docs/e2e/<scena
 | Recurrences panel on the issue page (hook `view_issues_show_description_bottom`, `view_issue_recurrences`) | issue page | `issue-panel.mjs` | `issue-panel-*` (manager, admin, reporter hidden, outsider 403, module off/on) |
 | Add a recurrence (`new`/`create`, `manage_issue_recurrences`) | panel > Add | `add-recurrence.mjs` | `add-recurrence-*` (form, invalid date limit, created with notice/icons, reload, reporter 403, outsider 403) |
 | Edit a recurrence (`edit`/`update`) | panel > Edit | `edit-recurrence.mjs` | `edit-recurrence-*` (form, invalid multiplier, updated, reporter 403 and PATCH 403, 404) |
-| Delete a recurrence (`destroy`) | panel > Delete | `delete-recurrence.mjs` | `delete-recurrence-*` (reporter DELETE 403, deleted with notice) |
+| Delete a recurrence (`destroy`) | panel > Delete | `delete-recurrence.mjs` | `delete-recurrence-*` (reporter DELETE 403, confirmation cancelled, deleted with notice) |
+| Delete the last recurrence of a schedule without `manage_issue_recurrences`, delete projects with recurrences | issue > Delete, Administration > Projects | `delete-recurring-issues.mjs` | `delete-recurring-issues-*` |
+| Start and due date hidden by redmine_issue_field_visibility | panel, form preview, module tab | `hidden-dates.mjs` | `docs/e2e/combined/hidden-dates-*` (nothing, start, due, both hidden) |
 | Project tab "Issue recurrences" (`index`, menu item) | project menu | `project-recurrences.mjs` | `project-recurrences-*` (list, empty state, delete from list, reporter no tab + 403, outsider 403, anonymous to login, unknown project 404) |
 | Plugin settings (author, keep assignee, journal mode, copy recurrences, copy relation types, renew ahead) | Administration > Plugins > Configure | `plugin-settings.mjs` | `plugin-settings-*` (defaults, negative refused by form, saved, hand-made POST with unknown values stored as defaults, manager 403) |
 | Renewal: cron `rake redmine:issue_recurring:renew_all` (copies, reopen, "recurrence of", mails, webhooks, copy relations, journal on reopen, second run idempotent) | cron | `renew.mjs` | `renew-*` |

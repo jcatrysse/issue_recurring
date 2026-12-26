@@ -28,6 +28,10 @@ Fixes:
 * an unknown option, a number above 9999 or an impossible date in a request gives a validation error instead of an internal server error
 * a new recurrence no longer offers an end date before today when it starts from a fixed date in the past; it was refused after that
 * the recurrence form shows the chosen option in full below its field when the screen is too narrow for it
+* a project with recurrences, and the last recurrence of a schedule, can be deleted by whoever may delete them; the right to manage recurrences is not needed for that
+* deleting a schedule needs the right to edit the issue, like adding and editing one
+* deleting a schedule asks for confirmation
+* dates of recurrences counted from a start or due date that redmine_issue_field_visibility hides from the user are not shown
 * edit, delete and add icons on Redmine 7 (SVG sprite)
 * rake files no longer boot the application when loaded; `redmine:plugins:test:migration` works on Rails 8
 * `db:schema:load` / `db:test:prepare` restore the plugin's migration versions again (Rails 7.1+)

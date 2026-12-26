@@ -1,7 +1,7 @@
 // Function: the project tab "Issue recurrences" (menu item, #index, delete
 // from the list), permission view_issue_recurrences.
 import { e2e } from '../../.codex/e2e/lib.mjs';
-import { reset, rails } from './helpers.mjs';
+import { reset, rails, projectPage } from './helpers.mjs';
 
 const ids = reset();
 const rid = rails(`User.current = User.find_by(login: 'admin'); r = IssueRecurrence.create!(issue: Issue.find(${ids.panel}), mode: :daily, multiplier: 3, anchor_mode: :first_issue_fixed, count_limit: 5); print r.id`).split('\n').pop();
@@ -9,12 +9,7 @@ const t = await e2e('project-recurrences');
 const p = () => t.page;
 
 await t.login('manager');
-await t.go('/projects/e2e-project');
-const tab = p().locator('#main-menu a.issue-recurrences');
-if (!(await tab.count())) t.problems.push('manager: no project menu tab');
-await tab.click();
-await t.settle();
-t.check('open tab');
+await projectPage(t, 'E2E project', 'recurrences');
 const row = p().locator(`#project_recurrences tr#recurrence-${rid}`);
 if (!(await row.count())) t.problems.push('recurrence not listed');
 const text = await row.innerText().catch(() => '');

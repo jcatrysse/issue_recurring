@@ -44,3 +44,23 @@ export async function fillRecurrence(page, values) {
     }
   }
 }
+
+// Follows visible links from any page to a page of a project: the menu Projects, the
+// project, its menu item +tab+ and, for the menu Issues, an issue.
+export async function projectPage(t, name, tab, issue) {
+  const menu = async sel => {
+    if (Number(process.env.RMP_E2E_WIDTH || 1366) < 900) {
+      await t.page.click('.mobile-toggle-button');
+      await t.page.waitForTimeout(400);
+    }
+    await t.page.locator(`:is(#main-menu, #top-menu, #m-sidenav, .flyout-menu) a[href$="/${sel}"]:visible`).first().click();
+    await t.settle();
+  };
+  await menu('projects');
+  await t.page.locator(`#projects-index a.project:text-is("${name}"), table.projects a:text-is("${name}")`).first().click();
+  await t.settle();
+  await menu(tab);
+  if (issue) await t.page.locator(`#issue-${issue} td.subject a`).click();
+  await t.settle();
+  t.check(`${name}: ${tab} ${issue || ''}`);
+}
