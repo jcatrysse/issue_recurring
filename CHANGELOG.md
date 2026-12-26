@@ -35,6 +35,7 @@ Fixes:
 * deleting the last recurrence of a schedule no longer makes a subtask copied along, or a recurrence of another schedule, the last one. The schedule that made a recurrence is stored with it from now on; for an issue with several schedules it is known of the existing recurrences for the last one of each schedule only
 * an issue that has been reopened by its schedule can be deleted; it was refused with an empty page (409)
 * the schedules of an issue keep their order on the issue page after one of them is edited or renewed
+* the buttons of a schedule stay on a narrow screen when several of its recurrences are due
 * the recurrence form no longer offers a schedule from the planned dates for an issue without dates, saving it was refused
 * error messages in the recurrence form and its preview name the field: _Repeat every must be greater than 0_
 * edit, delete and add icons on Redmine 7 (SVG sprite)

@@ -96,6 +96,22 @@ class IssueRecurrencesSystemTest < IssueRecurringSystemTestCase
     end
   end
 
+  # Several recurrences are due when the cron task has not run for a while
+  def test_buttons_of_a_schedule_stay_on_a_narrow_screen
+    @issue1.update!(start_date: Date.current - 20, due_date: Date.current - 19)
+    User.current = users(:alice)
+    recurrence = IssueRecurrence.create!(issue: @issue1, mode: :daily, multiplier: 2)
+    window = page.current_window
+    size = window.size
+    window.resize_to(500, 900)
+    visit issue_path(@issue1)
+
+    right = "document.querySelector('#recurrence-#{recurrence.id} a.icon-del').getBoundingClientRect().right"
+    assert_operator evaluate_script(right), :<=, evaluate_script('document.documentElement.clientWidth')
+  ensure
+    window&.resize_to(*size)
+  end
+
   def test_show_issue_recurrences
     # TODO: randomize # of recurrences 0..N
     visit issue_path(@issue1)

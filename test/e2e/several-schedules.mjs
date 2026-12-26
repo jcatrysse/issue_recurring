@@ -74,6 +74,10 @@ print ids.to_json`).split('\n').pop());
 await openIssue();
 await expectLast(first, a2, 'created');
 await expectLast(second, b2, 'created');
+for (const id of [first, second]) {
+  const box = await row(id).locator('a.icon-del').boundingBox();
+  if (box.x + box.width > Number(process.env.RMP_E2E_WIDTH || 1366)) t.problems.push(`delete of schedule ${id} is outside the screen`);
+}
 await t.shot('last-recurrences', 'Each schedule with its own last recurrence');
 
 await row(first).locator(`a[href="/issues/${a2}"]`).click();

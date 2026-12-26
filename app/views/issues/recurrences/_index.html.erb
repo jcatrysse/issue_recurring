@@ -12,10 +12,8 @@
           <td class="description" style="flex: 1 1 auto;"><%= last_recurrence(r) %></td>
           <td class="description" style="flex: 1 1 auto;">
             <% unless @issue.recurrence_dates_hidden? %>
-              <p id="next"><nobr><%= next_recurrences(visible_dates(r, @next_dates[r])) %></nobr></p>
-              <p id="predicted">
-                <nobr><%= predicted_recurrences(visible_dates(r, @predicted_dates[r])) %></nobr>
-              </p>
+              <p id="next"><%= next_recurrences(visible_dates(r, @next_dates[r])) %></p>
+              <p id="predicted"><%= predicted_recurrences(visible_dates(r, @predicted_dates[r])) %></p>
             <% end %>
             <% if (creation_date = predicted_creation_date(r, @predicted_dates[r])) %>
               <p><%= t('.predicted_creation') %> <%= creation_date %></p>

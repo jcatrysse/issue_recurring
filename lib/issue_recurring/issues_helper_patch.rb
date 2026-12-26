@@ -93,7 +93,7 @@ module IssueRecurring
 
     def format_dates(dates_list)
       dates_str = dates_list.map do |dates|
-        [dates[:start], dates[:due]].compact.map { |date| format_date(date) }.join(' - ')
+        tag.nobr([dates[:start], dates[:due]].compact.map { |date| format_date(date) }.join(' - '))
       end.join(", ")
       dates_str.empty? ? '-' : dates_str
     end
