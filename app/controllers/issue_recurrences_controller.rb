@@ -65,7 +65,9 @@ class IssueRecurrencesController < ApplicationController
   private
 
   def load_project_recurrences
-    @recurrences = @project.recurrences.select {|r| r.visible?}.sort_by {|r| [r.issue_id, r.id]}
+    shown = [:project, :tracker, :status, :priority]
+    @recurrences = @project.recurrences.preload(issue: shown, last_issue: shown)
+      .select {|r| r.visible?}.sort_by {|r| [r.issue_id, r.id]}
     @next_dates = IssueRecurrence.recurrences_dates(@recurrences)
     @predicted_dates = IssueRecurrence.recurrences_dates(@recurrences, true)
     # Series totals on the first row of each issue only, by recurrence id

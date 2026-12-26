@@ -473,6 +473,27 @@ class RecurrenceSeriesTest < IssueRecurringIntegrationTestCase
     Nokogiri::HTML5.fragment(html.gsub('\\n', "\n").gsub(/\\(.)/m, '\1'))
   end
 
+  def test_module_tab_loads_the_linked_issues_at_once
+    one = module_tab_queries
+    build_second_series
+    assert_equal one, module_tab_queries
+  end
+
+  # The queries of the module tab per table that the links to its issues need.
+  def module_tab_queries
+    tables = %w(issues issue_statuses trackers enumerations)
+    counts = Hash.new(0)
+    count = lambda do |*, payload|
+      table = payload[:sql][/\ASELECT [`"](\w+)[`"]\.\* FROM/, 1]
+      counts[table] += 1 if tables.include?(table)
+    end
+    ActiveSupport::Notifications.subscribed(count, 'sql.active_record') do
+      get project_recurrences_path(@project)
+    end
+    assert_response :success
+    counts
+  end
+
   def test_module_tab_without_estimated_time_field
     @template.tracker.update!(core_fields: Tracker::CORE_FIELDS - ['estimated_hours'])
     get project_recurrences_path(@project)
