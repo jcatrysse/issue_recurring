@@ -50,7 +50,7 @@ module IssueRecurring
         r = self.recurrence_of.recurrences.find_by(last_issue: self)
         return if r.nil?
         # Whoever may delete the issue or its project need not be able to edit recurrences
-        r.update_columns(last_issue_id: r.issue.recurrence_copies.last&.id)
+        r.update_columns(last_issue_id: r.latest_copy&.id)
       end
 
       # Whether redmine_issue_field_visibility hides the start or due date (+label+

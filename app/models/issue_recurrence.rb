@@ -161,6 +161,16 @@ class IssueRecurrence < ActiveRecord::Base
 
   attr_reader :journal_notes, :renewing
 
+  # Most recent copy left of the ones this schedule can have made. Copies refer to the
+  # issue only: a subtask copied along has the copy as its parent, and the last issue of
+  # another schedule, or the issue itself when that one reopens it, is not from this one.
+  def latest_copy
+    copies = self.issue.recurrence_copies
+    others = self.issue.recurrences.where.not(id: self.id).pluck(:last_issue_id).compact
+    own = copies.where.not(id: [self.issue_id, *others])
+    own.where(parent_id: nil).or(own.where.not(parent_id: copies.select(:id))).last
+  end
+
   def visible?
     self.issue.visible? &&
       User.current.allowed_to?(:view_issue_recurrences, self.issue.project)

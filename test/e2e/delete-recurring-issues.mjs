@@ -18,9 +18,12 @@ Member.create!(project: project, principal: User.find_by!(login: 'reporter'), ro
 today = Date.current
 issue = Issue.create!(project: project, tracker: project.trackers.first, author: User.current, subject: 'Weekly check',
                       priority: IssuePriority.active.first, start_date: today - 14, due_date: today - 12)
-IssueRecurrence.create!(issue: issue, mode: :weekly, anchor_mode: :first_issue_fixed, anchor_to_start: true)
+Issue.create!(project: project, tracker: project.trackers.first, author: User.current, subject: 'Weekly subtask',
+              priority: IssuePriority.active.first, parent_issue_id: issue.id, start_date: today - 14, due_date: today - 12)
+IssueRecurrence.create!(issue: issue.reload, mode: :weekly, anchor_mode: :first_issue_fixed, anchor_to_start: true,
+                        include_subtasks: true)
 IssueRecurrence.renew_all(true)
-copies = issue.recurrence_copies.order(:id).to_a
+copies = issue.recurrence_copies.where(parent_id: nil).order(:id).to_a
 # the first recurrence of a schedule is deleted from another project
 moved = Issue.create!(project: project, tracker: project.trackers.first, author: User.current, subject: 'Moved check',
                       priority: IssuePriority.active.first, start_date: today - 7, due_date: today - 6)
