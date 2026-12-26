@@ -5,7 +5,8 @@ module IssueRecurring
     included do
       include InstanceMethods
 
-      has_many :recurrences, class_name: 'IssueRecurrence', dependent: :destroy
+      has_many :recurrences, -> { order(:id) }, class_name: 'IssueRecurrence',
+        inverse_of: :issue, dependent: :destroy
 
       belongs_to :recurrence_of, class_name: 'Issue', validate: true
       # Without the issue itself, its own recurrence once a schedule has reopened it:

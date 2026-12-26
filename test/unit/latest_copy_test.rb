@@ -85,4 +85,12 @@ class LatestCopyTest < ActiveSupport::TestCase
 
     assert_difference('IssueRecurrence.count' => -1, 'Issue.count' => -1) { recurrence.issue.destroy }
   end
+
+  # Without an order PostgreSQL returns a schedule that was changed after the others
+  def test_schedules_of_an_issue_keep_their_order
+    issue = template
+    schedules = [30, 20, 10].map { |id| schedule(issue, id: id) }
+
+    assert_equal schedules.reverse, issue.recurrences.reload.to_a
+  end
 end
