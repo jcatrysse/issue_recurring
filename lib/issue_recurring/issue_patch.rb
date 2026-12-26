@@ -26,6 +26,8 @@ module IssueRecurring
       def copy_from(arg, options={})
         super
 
+        self.recurrence_schedule_id = nil
+        self.recurrence_schedule_up_to = nil
         unless options[:skip_recurrences]
           self.recurrence_of = nil
 
@@ -49,11 +51,10 @@ module IssueRecurring
       end
 
       def substitute_if_last_issue
-        return if self.recurrence_of.blank?
-        r = self.recurrence_of.recurrences.find_by(last_issue: self)
-        return if r.nil?
         # Whoever may delete the issue or its project need not be able to edit recurrences
-        r.update_columns(last_issue_id: r.latest_copy&.id)
+        IssueRecurrence.where(last_issue_id: self.id).each do |r|
+          r.update_columns(last_issue_id: r.latest_copy&.id)
+        end
       end
 
       # Whether redmine_issue_field_visibility hides the start or due date (+label+

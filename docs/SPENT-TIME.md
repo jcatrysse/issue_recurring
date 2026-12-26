@@ -255,8 +255,9 @@ maintainability; usable by a manager, also over a period; on `master` and on `re
   template then points to itself (`test/e2e/seed.rb` clears exactly that self-reference).
 - Copying an issue by hand clears `recurrence_of` (`CopyFromWithRecurrences`), deleting the template
   nullifies it on the copies (`dependent: :nullify`).
-- The copy does not record *which* schedule made it. An issue with two schedules has one series; a
-  breakdown per schedule would need a schema change and is not proposed.
+- `issues.recurrence_schedule_id` (migration 010, indexed) records which schedule made the copy, not
+  for subtasks copied along, and is nullified when the schedule is deleted. An issue with two
+  schedules has one series; there is no breakdown per schedule.
 
 **Definition used throughout: the series of template T** is T and every issue with
 `recurrence_of_id = T`, each together with all its descendants, every issue counted once. That is

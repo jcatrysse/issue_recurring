@@ -4,6 +4,9 @@ class IssueRecurrence < ActiveRecord::Base
 
   belongs_to :issue, validate: true
   belongs_to :last_issue, class_name: 'Issue', validate: true
+  # Recurrences made by this schedule, without the subtasks copied along
+  has_many :copies, class_name: 'Issue', foreign_key: 'recurrence_schedule_id',
+    dependent: :nullify
 
   enum :creation_mode, {
     copy_first: 0,
@@ -161,14 +164,13 @@ class IssueRecurrence < ActiveRecord::Base
 
   attr_reader :journal_notes, :renewing
 
-  # Most recent copy left of the ones this schedule can have made. Copies refer to the
-  # issue only: a subtask copied along has the copy as its parent, and the last issue of
-  # another schedule is not from this one.
+  # Most recent copy left of the ones this schedule made. Copies from before that was
+  # stored can be from any schedule of that time: then of the ones no other schedule has
+  # as its last issue.
   def latest_copy
-    copies = self.issue.recurrence_copies
-    others = self.issue.recurrences.where.not(id: self.id).pluck(:last_issue_id).compact
-    own = copies.where.not(id: others)
-    own.where(parent_id: nil).or(own.where.not(parent_id: copies.select(:id))).last
+    others = self.issue.recurrences.where.not(id: self.id).where.not(last_issue_id: nil)
+    self.copies.last || self.issue.recurrence_copies.where(recurrence_schedule_up_to: self.id..)
+      .where.not(id: others.select(:last_issue_id)).last
   end
 
   def visible?
@@ -473,6 +475,7 @@ class IssueRecurrence < ActiveRecord::Base
       new_issue.done_ratio = 0
       new_issue.status = new_issue.tracker.default_status
       new_issue.recurrence_of = self.issue
+      new_issue.recurrence_schedule_id = self.id unless self.reopen?
       assignee = new_issue.assigned_to
       is_assignee_valid = assignee.blank? || new_issue.assignable_users.include?(assignee)
       keep_assignee = Setting.plugin_issue_recurring[:keep_assignee]

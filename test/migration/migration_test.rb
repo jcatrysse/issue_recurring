@@ -120,4 +120,56 @@ class MigrationsTest < IssueRecurringIntegrationTestCase
     IssueRecurrence.reset_column_information
     assert_not IssueRecurrence.find(ir.id).has_attribute?(:lead_days)
   end
+
+  def test_migration_010
+    migrate 9
+    [::Issue, IssueRecurrence].each(&:reset_column_information)
+    single, several = [@issue1, @issue2].map(&:id)
+    own = Array.new(2) { add_copy(single) }
+    subtask = add_copy(single, parent_id: own.last)
+    only = add_schedule(single, last_issue_id: own.last, count: 2)
+    unknown, a_last, b_last = Array.new(3) { add_copy(several) }
+    several_subtask = add_copy(several, parent_id: b_last)
+    a = add_schedule(several, last_issue_id: a_last, count: 2)
+    b = add_schedule(several, last_issue_id: b_last, count: 1)
+    reopen = add_schedule(several, last_issue_id: several, count: 4, creation_mode: 2)
+
+    migrate 10
+    [::Issue, IssueRecurrence].each(&:reset_column_information)
+    assert_equal [only, only, nil, nil, a, b, nil, nil, nil],
+      schedules_of(*own, subtask, unknown, a_last, b_last, several_subtask, single, several)
+    assert_equal({unknown => reopen},
+      ::Issue.where.not(recurrence_schedule_up_to: nil).pluck(:id, :recurrence_schedule_up_to).to_h)
+    assert connection.index_exists?(:issues, :recurrence_schedule_id)
+
+    migrate 9
+    [::Issue, IssueRecurrence].each(&:reset_column_information)
+    assert_not connection.column_exists?(:issues, :recurrence_schedule_id)
+    assert_not connection.column_exists?(:issues, :recurrence_schedule_up_to)
+    assert_equal 3, ::Issue.where(id: [unknown, a_last, b_last], recurrence_of_id: several).count
+  ensure
+    ::Issue.where(recurrence_of_id: [single, several]).delete_all
+  end
+
+  private
+
+  def connection
+    ActiveRecord::Base.connection
+  end
+
+  def add_schedule(issue_id, **attributes)
+    IssueRecurrence.create!(issue_id: issue_id, anchor_mode: 0, mode: 100, multiplier: 1,
+                            creation_mode: 0, **attributes).id
+  end
+
+  def add_copy(issue_id, **attributes)
+    row = @issue1.attributes.except('id', 'root_id', 'recurrence_schedule_id', 'recurrence_schedule_up_to')
+      .merge('recurrence_of_id' => issue_id, 'subject' => 'Copy')
+    ::Issue.insert_all!([row.merge(attributes.stringify_keys)])
+    ::Issue.maximum(:id)
+  end
+
+  def schedules_of(*ids)
+    ::Issue.where(id: ids).pluck(:id, :recurrence_schedule_id).to_h.values_at(*ids)
+  end
 end

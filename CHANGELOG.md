@@ -3,7 +3,7 @@
 ## 1.8.0-geoxyz [unreleased] (GEOxyz, Redmine 7)
 
 Requires Redmine 7.0 (Rails 8.1); does not run on Redmine 5.1 any more.
-Run `rake redmine:plugins:migrate NAME=issue_recurring` after the upgrade: there is a new column.
+Run `rake redmine:plugins:migrate NAME=issue_recurring` after the upgrade: there are new columns.
 
 Changed behaviour:
 * a recurrence is created on its own start date (due date if there is no start date). Until now the next one was created as soon as the previous one had started, for a yearly schedule almost a year too early. This applies to all schedules, existing ones included; schedules based on the closing of an issue and _reopen_ schedules now wait for the new date too. Issues that have already been created stay as they are
@@ -32,7 +32,7 @@ Fixes:
 * deleting a schedule needs the right to edit the issue, like adding and editing one
 * deleting a schedule asks for confirmation
 * dates of recurrences counted from a start or due date that redmine_issue_field_visibility hides from the user are not shown
-* deleting the last recurrence of a schedule no longer makes a subtask copied along, or the last recurrence of another schedule, the last one
+* deleting the last recurrence of a schedule no longer makes a subtask copied along, or a recurrence of another schedule, the last one. The schedule that made a recurrence is stored with it from now on; for an issue with several schedules it is known of the existing recurrences for the last one of each schedule only
 * an issue that has been reopened by its schedule can be deleted; it was refused with an empty page (409)
 * the schedules of an issue keep their order on the issue page after one of them is edited or renewed
 * the recurrence form no longer offers a schedule from the planned dates for an issue without dates, saving it was refused
