@@ -119,7 +119,8 @@ module IssueRecurring
 
     def delete_button(r, **params)
       link_to sprite_icon('del', l(:button_delete)), issue_recurrence_path(r, params),
-        method: :delete, remote: true, class: 'icon icon-del'
+        method: :delete, remote: true, data: {confirm: l(:text_are_you_sure)},
+        class: 'icon icon-del'
     end
 
     # Estimated and spent time of the series the issue belongs to, shown the way

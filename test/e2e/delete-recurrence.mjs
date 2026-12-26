@@ -20,6 +20,13 @@ if (rails(`print IssueRecurrence.exists?(${rid})`).split('\n').pop() !== 'true')
 await t.login('manager');
 await t.go(`/issues/${ids.panel}`);
 await t.shot('before', `Manager: the recurrence before deleting (reporter DELETE answered ${res.status()}, record kept)`);
+let asked = '';
+p().once('dialog', d => { asked = d.message(); return d.dismiss(); });
+await p().click(`#recurrence-${rid} a.icon-del`);
+await t.settle();
+if (asked !== 'Are you sure?') t.problems.push(`confirmation: ${asked || 'none'}`);
+if (rails(`print IssueRecurrence.exists?(${rid})`).split('\n').pop() !== 'true') t.problems.push('deleted although the user cancelled');
+p().once('dialog', d => d.accept());
 await p().click(`#recurrence-${rid} a.icon-del`);
 await p().waitForSelector('#flash_notice', { timeout: 10000 }).catch(() => t.problems.push('no notice after delete'));
 t.check('delete');

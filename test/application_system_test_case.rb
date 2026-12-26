@@ -181,7 +181,7 @@ class IssueRecurringSystemTestCase < ApplicationSystemTestCase
       assert_difference ['all("tr").length', 'IssueRecurrence.count'], -1 do
         description = strip_tags(recurrence.to_s)
         within :xpath, "//tr[td[contains(string(), '#{description}')]]" do
-          click_link t(:button_delete)
+          accept_confirm(t(:text_are_you_sure), wait: 5) { click_link t(:button_delete) }
         end
 
         # status_code not supported by Selenium

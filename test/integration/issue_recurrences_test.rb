@@ -288,7 +288,7 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
     assert_select "tr#recurrence-#{r.id} td.buttons a.icon-edit svg"
     assert_select "tr#recurrence-#{r.id} td.buttons a.icon-edit", text: 'Edit'
     assert_select "tr#recurrence-#{r.id} td.buttons a.icon-del svg"
-    assert_select "tr#recurrence-#{r.id} td.buttons a.icon-del", text: 'Delete'
+    assert_select "tr#recurrence-#{r.id} td.buttons a.icon-del[data-confirm='Are you sure?']", text: 'Delete'
 
     get project_recurrences_path(@project1)
     assert_response :ok

@@ -76,6 +76,7 @@ const row = id => `#project_recurrences tr:has(td.issue a[href="/issues/${id}"],
 const remove = async id => {
   const done = t.page.waitForResponse(r => r.url().includes(`/recurrences/${id}`), { timeout: 5000 })
     .catch(() => t.problems.push(`delete schedule ${id}: no request`));
+  t.page.once('dialog', d => d.accept());
   await click(`#recurrence-${id} a.icon-del`, `delete schedule ${id}`);
   await done;
   await t.page.waitForTimeout(200);

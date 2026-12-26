@@ -27,6 +27,7 @@ if (!(await p().locator('.nodata').count())) t.problems.push('empty project: no 
 await t.shot('empty', 'Empty state: a project without recurrences shows "No data to display"');
 
 await t.go('/projects/e2e-project/recurrences');
+p().once('dialog', d => d.accept());
 await row.locator('a.icon-del').click();
 await t.settle();
 t.check('delete from list');
