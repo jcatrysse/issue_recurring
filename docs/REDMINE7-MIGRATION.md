@@ -23,7 +23,7 @@ what is left. Written 2026-10-06 from a measured analysis (report at the bottom)
 | After sync | n.v.t. |
 | Complexity (1 trivial .. 5 rewrite) | 2 |
 | Measured on | Redmine 7.0.1 (7.0-stable-GEOxyz), Rails 8.1.3.1, Ruby 3.3.6, PostgreSQL 16.15 (MariaDB 10.11.14 before Jan's decision of 2026-10-07) |
-| Migration session | 2026-10-06/07, done; Jan's decisions of 2026-10-07 built the same day (see "Decided by Jan"). Tests and e2e green on PostgreSQL, alone and with 15 other GEOxyz plugins; one intermittent test error still under observation (decision q4) |
+| Migration session | 2026-10-06/07, done; Jan's decisions of 2026-10-07 built the same day (see "Decided by Jan"). Tests and e2e green on PostgreSQL, alone and with 15 other GEOxyz plugins; the intermittent test error (decision q4) was solved on 2026-12-25 |
 | Version | `1.8.0-geoxyz` (decision q3) |
 | Branch head when this file was last updated | see `git log` (the commit that changes this file) |
 | Deploy | `redmine70-migration` goes live with Redmine 7; nothing is cherry-picked to `master` (Jan, 2026-10-07) |
@@ -114,7 +114,7 @@ rake tasks. Scenarios in `test/e2e/`, screenshots and tables in `docs/e2e/<scena
 | Copy recurrences on issue copy (setting), copies never keep "recurrence of"; `Issue#copy_from` patched with prepend | issue > Copy | `copy-issue.mjs` | `copy-issue-*` (setting off/on, copy of a recurrence, admin, reporter refused without copy_issues, reporter with copy_issues: copy without recurrences, outsider 403) |
 | Plugin version 1.8.0-geoxyz (decision q3) | Administration > Plugins | `plugin-version.mjs` | `plugin-version-*` (admin, manager/reporter/outsider 403) |
 | REST API: none of its own; core issue API with a recurrence, plugin route not an API | API | `rest-api.mjs` | `rest-api-issue-json.png` |
-| Spent time over a series (2026-10-22): panel line, module tab columns/totals/Report link, Spent time filter "Issue's Recurrence of" and report criterion "Recurrence of", issue list filter and column, time entry list column, grouping, CSV, REST | issue page, module tab, Spent time, issue list | `spent-time.mjs` | `spent-time-*` (also `docs/e2e/redmine51/`, before in `docs/e2e/before/spent-time-before-*`) |
+| Spent time over a series (2026-10-22): panel line, module tab columns/totals/Report link, Spent time filter "Issue's Recurrence of" and report criterion "Recurrence of", issue list filter and column, time entry list column, grouping, CSV, REST | issue page, module tab, Spent time, issue list | `spent-time.mjs`, `spent-time-walk.mjs` (per role, from the menus) | `spent-time-*` (also `docs/e2e/redmine51/`, before in `docs/e2e/before/spent-time-before-*`) |
 | Migrations 001-008, down and up | `redmine:plugins:migrate` | command | see "Results" |
 | Dev task `redmine:plugins:test:migration` | rake | command | see work item 2 |
 
@@ -242,7 +242,9 @@ For this plugin:
    errors behind "Last issue is invalid". It caught the failure on its first run with the other
    plugins: "Last issue is invalid (... Recurrence of is invalid)", i.e. the original issue the copy
    points to is the invalid record; the helper now follows that association too. Status of the
-   next occurrence: see "Results".
+   next occurrence: see "Results". Solved by `6046e7c` (2026-12-25): the order in which the database
+   returned two schedules of an issue decided whether an invalid one stopped the other; the proof is
+   in `docs/SPENT-TIME.md`, "q4".
 
 New feature, decided by Jan on 2026-10-22: spent and estimated time over a recurring issue and all its
 recurrences (plan, measurements and Jan's choices in `docs/SPENT-TIME.md`). It goes on `master` as well

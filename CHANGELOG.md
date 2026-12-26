@@ -14,6 +14,7 @@ New features:
 * number of days ahead per schedule: 14 creates each recurrence 14 days before its start date; 0 (default, also for existing schedules) creates it on the date itself. Setting _Renew ahead_ remains as a minimum for all schedules: the earlier of the two days counts
 * form with a label and plain words for each option, and a preview of next dates with the day each issue is going to be created
 * the day of creation is shown for predicted recurrences on the issue page and in the list of recurrences
+* spent and estimated time of a recurring issue over all its recurrences: totals on the issue page and in the list of recurrences, with links to the issues and time entries behind them; filter, column and group _Recurrence of_ in the lists of issues and of spent time, and as criterion of the spent time report. Shown to users who may view recurrences in the project of the recurring issue; hours only as far as the user may view them
 * Dutch, French and German translations; Spanish completed, with names for the module and permissions
 
 Fixes:

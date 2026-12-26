@@ -110,20 +110,121 @@ Found on the way, outside this feature:
   of the original issue was itself invalid when the copy validated its `recurrence_of`. The same seed
   passes, the test alone passes 3 of 3. The feature touches no validation and no renewal code; the
   numbers are too few to tell whether the rate changed, so they are recorded here for q4.
+  **Cause found and solved** (2026-12-26), see "q4" in the review below.
 
 Known limits, by decision or as measured:
 - A recurrence that gets schedules of its own stays in the series it recurred in; only its own
   recurrences form the new series (review finding 8, pinned by a test; decided by Jan, option A).
-- After adding or deleting a schedule on the issue page or the module tab, the totals show their
-  new state after a reload (finding 7; time itself does not change by it).
-- On global lists the column "Recurrence of" also names the template of a visible issue in a
-  project where the user may not view recurrences; core shows the same relation as "Copied from"
-  (finding 6).
+- After adding or deleting a schedule the totals followed after a reload only (finding 7), and
+  global lists named the template of a project where the user may not view recurrences (finding 6):
+  both solved on 2026-12-26, see the review below.
 - The subquery with `ORDER BY ... LIMIT 1` does not run on SQL Server; PostgreSQL, MySQL and SQLite
   are fine (finding 12).
 
 Deploying: no migration, no setting. `master`: restart Redmine after the merge. This branch: goes
 live with the Redmine 7 upgrade as the rest of it.
+
+## Review of 2026-12-26 (Redmine 7.0 only)
+
+The feature read again against the plugin as it is now (days ahead, delay, limits, each schedule
+renewed on its own) and against the current rules for user interface checks. `master` and Redmine 5.1
+are out of the picture.
+
+**Audit**
+
+| subject | finding |
+|---|---|
+| Definition of a series | Still right. Every copy, however it is made, points to its template. Copies of relations do not touch it. |
+| Days ahead | A recurrence created ahead counts with its estimated time before its period, as edge case 8 says; since recurrences are created on their own day by default, that happens less than before. |
+| Reopen | Totals right, but the panel called the issue "a recurrence of" itself. Solved. |
+| Hidden issues | The panel gave the subject of a template, and a link to a last recurrence, that the user cannot see. Solved: the number only, as core does. |
+| Hidden estimated time | A series over two projects still counted the estimates of the project where a plugin hides the field. Solved: the total is the one of core's issue list, which such a plugin already adapts. |
+| Estimated time on the module tab | The column stayed, empty, when no tracker of the list has the field. Solved: no column, no total. |
+| Finding 6, finding 7, q4 | Solved, see below. |
+| Checked before only in Chromium, at one width, with the default theme, on PostgreSQL | Now Chromium and Firefox at 1366, 1024 and 400, alone and with the other plugins, default theme and Material (light and dark), tests on PostgreSQL and MySQL, screen tests in Firefox. |
+
+**Choices** (the recommended one was built; the alternatives are here for Jan)
+
+1. *Who sees a series (finding 6).* One rule everywhere: whoever may view recurrences in the project
+   of the **template**. Filters, columns, groups, report and totals leave other series out. Core's
+   "Copied from" is a relation of the issue itself and has no permission, but this column carries the
+   plugin's own data behind the plugin's own permission, and core decides such columns per project
+   too (spent time, custom fields). A recurrence moved to a project without the module keeps its
+   hours in its series. Alternatives: the project of the issue decides (hours of moved recurrences
+   would drop out of the series); leave it as "Copied from".
+2. *Totals after adding or deleting a schedule (finding 7).* The server sends the block again, as
+   core does with its relations and watchers: the list with its totals in the panel, the whole list
+   on the module tab, where the numbers move to the other schedule of the same issue. Alternative:
+   recalculate in JavaScript, which would repeat the rules in a second place.
+3. *Estimated remaining time.* Not added to the panel or the module tab: core does not show it on
+   the issue page either, only in the issue list and on the page of a version. Core's column and
+   total in the issue list work with the filter and the group "Recurrence of"; a test pins it.
+   Alternative: a third number in the panel.
+4. *Icons.* "Report" on the module tab has the icon core gives "Summary" on the issue list; hours
+   that are links have none, as in core.
+5. *Estimated against spent (Q5).* The estimated total is a link to the issues of the series with
+   status, dates, estimated and spent time and both totals, as the page of a version links its
+   estimated time. Alternative: a link on "(3 issues)", a number that leaves the subtasks out and
+   would not match the list.
+6. *Links to issues* are core's `link_to_issue`, so a plugin that refuses an issue page can leave the
+   link out; the subject stands next to the link, as everywhere in Redmine.
+
+**q4, the intermittent test.** Not the test but the product. Renewing saved a schedule in a validation
+context of its own, and Rails then validates every schedule of the issue with it. A schedule that had
+become invalid, because a date was removed from the issue, made the other one fail with "Recurrences
+is invalid", depending on the order in which PostgreSQL returned the two rows (no `ORDER BY`). With
+that order made random, the code before `6046e7c` failed 19 times out of 20 with exactly the recorded
+message, the code after it 0 times out of 20. `test/unit/renew_each_schedule_test.rb` pins both
+orders and fails on the code before (5 of its 6 tests).
+
+**Known limits that stay**
+- A recurrence with schedules of its own stays in the series it recurred in (Jan, option A).
+- No SQL Server (finding 12).
+- The link "Report" names every template of the page, so its length grows with the list.
+- Hours of a series over all projects read many rows; see "Measured through Redmine".
+
+**Seen in the browser.** `test/e2e/spent-time-walk.mjs` starts from the menus and has 12 scenarios:
+manager, a viewer without time entries, own time only, a member without `view_issue_recurrences`, a
+non-member, Dutch, with irregular data (a private template, a tracker without estimated time, an empty
+list, a recurrence moved to a project without the module, a closed and an archived project, a subject
+of three lines). It ran without a problem in Chromium and Firefox at 1366, 1024 and 400: alone, with
+the other GEOxyz plugins, and with those and the Material theme (light, and dark at 1366). On the code
+before this review the same script reports 21 problems. Alone, 1366: `docs/e2e/spent-time-walk.md`.
+In `docs/e2e/spent-time-review/`: the panel, the module tab after deleting a schedule and a project
+without estimates before; now Firefox at 400, the module tab with the other plugins, and Material at
+1024, at 400 and dark. One finding on the way: at 400 pixels the refreshed table jumped back to its
+first column, away from the delete links; it now stays where it was.
+`RMP_E2E_BROWSER=firefox RMP_E2E_WIDTH=400 RMP_E2E_DARK=1` choose the browser, width and dark mode.
+
+**Measured through Redmine** (2026-12-26)
+
+Whole requests through Redmine in production mode, no EXPLAIN: a manager who is a member of 16
+projects, best of three, the data of `docs/spent-time/spike.sql` (180,620 issues, 2,000,000 time
+entries) in both databases. Milliseconds, "before" is `1f77d64`.
+
+| page | PostgreSQL 16 before | now | MySQL 8.0 before | now |
+|---|---|---|---|---|
+| Issue page, largest series (1,176 issues) | 146 | 166 | 145 | 201 |
+| Issue page, copy of a subtask | 135 | 144 | 135 | 182 |
+| Module tab, 20 series | 313 | 332 | 335 | 531 |
+| Spent time filtered on one series, all projects | 522 | 567 | 1546 | 1549 |
+| Spent time "any", one project | 692 | 903 | 1659 | 2019 |
+| Spent time "any", all projects, one year | 2892 | 3091 | 21090 | 20973 |
+| core: the same list without our filter | 697 | 703 | 17285 | 16191 |
+| Report per month by "Recurrence of", one project | 473 | 512 | 637 | 782 |
+| Report per month by "Recurrence of", all projects | 11226 | 8868 | 17008 | 15372 |
+| core: the same report by tracker | 753 | 742 | 5490 | 5520 |
+| Issues filtered on one series | 435 | 475 | 1286 | 1280 |
+| Issues "any" / "none", all projects | 1032 / 1019 | 1315 / 1291 | 4236 / 4534 | 4477 / 4789 |
+| core: all issues | 108 | 102 | 3286 | 3258 |
+| Issues with the column, one project | 74 | 74 | 90 | 83 |
+| Issues grouped, one project | 201 | 281 | 206 | 261 |
+| Issues grouped, all projects | 1591 (547 queries) | 1222 (86 queries) | 6127 (517) | 6457 (90) |
+
+Deciding per series who may see it costs 0.02 to 0.3 s. The pages used every day, the issue page and
+the module tab, stay under 0.35 s on PostgreSQL. The report over all projects spends two thirds of
+its time in Redmine's own Ruby code that adds up the rows of 320 series; with a period, a project or
+the link "Report" it is much faster. On MySQL core's own lists over all projects are as slow as ours.
 
 ## What we want
 
@@ -249,7 +350,7 @@ All recurrences (13 issues): Estimated time 52.00 h, Spent time 47.25 h
 
 ### 4. Module tab "Issue recurrences"
 
-In `app/views/issue_recurrences/index.html.erb`:
+In `app/views/issue_recurrences/_index.html.erb`:
 
 ```
 Issue recurrences                                                        Spent time
@@ -282,9 +383,8 @@ Issue                      | Every   | Last  | ... | #  | Estimated time | Spent
 
 An own report page, period selector, chart or CSV (core has them); a cache or a denormalised column
 (measured unnecessary, and a migration plus a backfill to keep correct on every move); a breakdown
-per schedule (needs a schema change); "Estimated remaining time" (exists only in 7.0, would split
-the code between the branches); icons on the new links (`sprite_icon` exists only in 7.0; core's own
-spent time link has no icon either).
+per schedule (needs a schema change); "Estimated remaining time" in the panel (see "Review of
+2026-12-26", choice 3).
 
 ## Permissions and visibility
 
@@ -295,8 +395,9 @@ spent time link has no icon either).
   only the manager's own entries.
 - Estimated sums use `Issue.visible` (core's `total_estimated_hours` does the same).
 - Filter, criterion and columns only where the user has `view_issue_recurrences` (in the project,
-  or in any project for the global list) and the project has the module enabled. The filter values
-  list only visible templates. No new permission.
+  or in any project for the global list) and the project has the module enabled. Which series they
+  show is decided by that permission in the project of the template. The filter values list only
+  visible templates; a template the user cannot see is its number without link. No new permission.
 
 ## Edge cases the tests must cover
 
