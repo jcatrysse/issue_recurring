@@ -1,6 +1,6 @@
 <% if @recurrence.errors.present? %>
   $('#recurrence-errors').html(
-    '<%= escape_javascript(nameless_error_messages_for 'recurrence') %>'
+    '<%= escape_javascript(render_error_messages(recurrence_error_messages(@recurrence))) %>'
   );
 <% else %>
   <%= render partial: 'issue_recurrences/flash' %>

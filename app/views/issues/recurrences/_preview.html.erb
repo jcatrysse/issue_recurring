@@ -1,6 +1,6 @@
 <p><strong><%= l(:label_preview) %></strong></p>
 <% if @recurrence.errors.any? %>
-  <p class="nodata"><%= safe_join(@recurrence.errors.map(&:message).uniq, tag.br) %></p>
+  <p class="nodata"><%= safe_join(recurrence_error_messages(@recurrence), tag.br) %></p>
 <% elsif @upcoming.empty? %>
   <p class="nodata"><%= t('.none') %></p>
 <% else %>

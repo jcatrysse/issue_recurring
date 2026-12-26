@@ -2,17 +2,18 @@ module IssueRecurring
   module IssuesHelperPatch
     TRANSLATION_ROOT = 'issues.recurrences.form'
 
-    # Don't use Redmine's #error_messages_for, which displays attribute names.
-    # Errors for single attributes should never be visible to the
-    # user, as he should not be able to fill the form with invalid attributes.
-    # The errors that will be displayed are more complex: they depend on
-    # attributes of recurrence AND issue or multiple recurrences. Displaying
-    # recurrence attribute names would only be misleading to users.
+    # Don't use Redmine's #error_messages_for, which always displays attribute names.
+    # Errors for a single attribute start with its label in the form. The plugin's
+    # own messages are more complex: they depend on attributes of recurrence AND
+    # issue or multiple recurrences. Displaying recurrence attribute names there
+    # would only be misleading to users.
     # See error messages: 'activerecord.errors.models.issue_recurrence.attributes.*'.
-    def nameless_error_messages_for(*objects)
-      objects = objects.map {|o| o.is_a?(String) ? instance_variable_get("@#{o}") : o}
-      errors = objects.compact.map {|o| o.errors.messages.values()}.flatten
-      render_error_messages(errors)
+    def recurrence_error_messages(recurrence)
+      recurrence.errors.map do |error|
+        type = error.options[:message] || error.type
+        own_message = "activerecord.errors.models.issue_recurrence.attributes.#{error.attribute}.#{type}"
+        I18n.exists?(own_message) ? error.message : error.full_message
+      end.uniq
     end
 
     def creation_mode_options

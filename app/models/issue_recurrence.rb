@@ -48,6 +48,21 @@ class IssueRecurrence < ActiveRecord::Base
   AHEAD_MODES = [:days, :weeks, :months, :years]
   MAX_LEAD_DAYS = 3660
   MAX_NUMBER = 9999
+  FORM_LABELS = {
+    creation_mode: :label_action, include_subtasks: :label_action,
+    multiplier: :label_every, mode: :label_every,
+    anchor_mode: :label_schedule, anchor_date: :label_schedule,
+    anchor_to_start: :label_date,
+    delay_multiplier: :label_delay, delay_mode: :label_delay,
+    date_limit: :label_end, count_limit: :label_end,
+    lead_days: :label_lead_days
+  }.freeze
+
+  # Error messages name an attribute after its label in the form
+  def self.human_attribute_name(attribute, options = {})
+    label = FORM_LABELS[attribute.to_sym]
+    label ? ::I18n.t("issues.recurrences.form.#{label}") : super
+  end
 
   # Don't check privileges on renewal
   validate on: [:create, :update], unless: :renewing do

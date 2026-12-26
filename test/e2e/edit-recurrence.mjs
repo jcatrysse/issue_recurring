@@ -32,6 +32,10 @@ await p().click('#recurrence-form input[type=submit]');
 await p().waitForSelector('#recurrence-errors #errorExplanation', { timeout: 10000 })
   .catch(() => t.problems.push('invalid edit: no error shown'));
 t.check('submit invalid');
+for (const block of ['#recurrence-errors li', '#recurrence-preview .nodata']) {
+  const message = (await p().locator(block).textContent({ timeout: 5000 }).catch(() => '')).trim();
+  if (message !== 'Repeat every must be greater than 0') t.problems.push(`${block}: ${message || 'no message'}`);
+}
 await t.shot('invalid', 'Multiplier 0 is refused with a message; the saved recurrence is unchanged');
 const still = rails(`print IssueRecurrence.find(${rid}).multiplier`).split('\n').pop();
 if (still !== '1') t.problems.push(`invalid edit changed multiplier to ${still}`);

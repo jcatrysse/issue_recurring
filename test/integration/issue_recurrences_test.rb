@@ -3563,6 +3563,49 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
     end
   end
 
+  def test_error_message_starts_with_the_label_of_the_field
+    @issue1.update!(start_date: Date.new(2026, 12, 7), due_date: Date.new(2026, 12, 9))
+    valid = {mode: :weekly, multiplier: 1, anchor_mode: :first_issue_fixed, anchor_to_start: true}
+    zero = {
+      'en' => 'Repeat every must be greater than 0', 'nl' => 'Herhalen elke moet groter zijn dan 0',
+      'de' => 'Wiederholen alle muss größer als 0 sein',
+      'fr' => 'Répéter tous les doit être supérieur à 0',
+      'es' => 'Repetir cada debe ser mayor que 0'
+    }
+    {
+      {multiplier: 0} => zero,
+      {mode: 'x'} => {'en' => 'Repeat every is not included in the list'},
+      {creation_mode: 'x'} => {'en' => 'Action is not included in the list'},
+      {anchor_mode: 'x'} => {'en' => 'Next recurrence is not included in the list'},
+      {anchor_mode: :date_fixed_after_close, anchor_date: ''} => {'en' => 'Next recurrence cannot be blank'},
+      {delay_multiplier: -1} => {'en' => 'Shift by must be greater than or equal to 0'},
+      {count_limit: -1} => {'en' => 'Ends must be greater than or equal to 0'},
+      {lead_days: -1} => {'en' => 'Days ahead must be in 0..3660'}
+    }.each do |invalid, messages|
+      messages.each do |language, message|
+        users(:alice).update!(language: language)
+        preview(**valid, **invalid)
+        assert_response :ok
+        assert_select 'p.nodata', text: message
+        create_recurrence_should_fail(**valid, **invalid)
+        assert_includes response.body, "<li>#{message}<\\/li>"
+      end
+    end
+  end
+
+  # The plugin's own messages are sentences that need no name in front
+  def test_error_message_of_the_plugin_has_no_label_of_a_field
+    @issue1.update!(start_date: Date.new(2026, 12, 7), due_date: nil)
+    preview(mode: :weekly, multiplier: 1, creation_mode: :reopen, anchor_mode: :first_issue_fixed,
+            anchor_to_start: true)
+    assert_select 'p.nodata', text: 'only recurrences dependent on close date can reopen issue'
+
+    preview(mode: :weekly, multiplier: 1, anchor_mode: :last_issue_flexible, anchor_to_start: true,
+            delay_multiplier: 1)
+    assert_select 'p.nodata',
+      text: 'delay cannot be specified for recurrences based on close date'
+  end
+
   def test_only_a_number_up_to_the_maximum_is_accepted
     @issue1.update!(start_date: Date.new(2026, 12, 7), due_date: nil)
     r = create_recurrence(anchor_to_start: true, mode: :yearly, multiplier: 9999,

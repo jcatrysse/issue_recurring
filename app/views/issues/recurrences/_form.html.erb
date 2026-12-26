@@ -1,6 +1,6 @@
 <% preview_path = preview_issue_recurrences_path(@issue, recurrence_id: @recurrence.id) %>
 <div id='recurrence-errors'>
-  <%= nameless_error_messages_for 'recurrence' %>
+  <%= render_error_messages(recurrence_error_messages(@recurrence)) %>
 </div>
 
 <%= form_for @recurrence, as: :recurrence, remote: true,

@@ -32,6 +32,7 @@ Fixes:
 * deleting a schedule needs the right to edit the issue, like adding and editing one
 * deleting a schedule asks for confirmation
 * dates of recurrences counted from a start or due date that redmine_issue_field_visibility hides from the user are not shown
+* error messages in the recurrence form and its preview name the field: _Repeat every must be greater than 0_
 * edit, delete and add icons on Redmine 7 (SVG sprite)
 * rake files no longer boot the application when loaded; `redmine:plugins:test:migration` works on Rails 8
 * `db:schema:load` / `db:test:prepare` restore the plugin's migration versions again (Rails 7.1+)
