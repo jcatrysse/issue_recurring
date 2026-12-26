@@ -89,6 +89,13 @@ class IssueRecurrence < ActiveRecord::Base
     },
     message: :only_one_reopen
   }
+  # A reopened issue has new dates, that schedules copying it would count from. Those
+  # combined before, and copied along with their issue, stay until they are edited.
+  validate on: [:create, :update], unless: -> { renewing || @duplicate } do
+    others = self.issue.recurrences.where.not(id: self.id)
+    others = self.reopen? ? others.not_reopen : others.reopen
+    errors.add(:creation_mode, :either_reopen_or_copy) if others.exists?
+  end
   validates :anchor_mode, exclusion: {
     in: FLEXIBLE_ANCHORS,
     if: -> { delay_multiplier.to_i > 0 },
@@ -254,6 +261,7 @@ class IssueRecurrence < ActiveRecord::Base
     super
     self.last_issue = nil
     self.count = 0
+    @duplicate = true
   end
 
   # TODO: make methods private as appropriate

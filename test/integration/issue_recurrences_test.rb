@@ -122,6 +122,50 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
     end
   end
 
+  def test_creation_mode_reopen_next_to_a_copying_one_should_fail
+    @issue1.update!(start_date: Date.new(2018, 9, 15), due_date: Date.new(2018, 9, 20))
+    reopen = {creation_mode: :reopen, anchor_mode: :last_issue_flexible}
+    copies = [
+      {creation_mode: :copy_first},
+      {creation_mode: :copy_last, anchor_mode: :last_issue_fixed}
+    ]
+    refused = lambda do |errors|
+      assert errors.added?(:creation_mode, :either_reopen_or_copy), errors.full_messages.inspect
+    end
+
+    copies.each do |copy|
+      copying = create_recurrence(**copy)
+      refused.call(create_recurrence_should_fail(**reopen))
+      update_recurrence(copying, **reopen.transform_values(&:to_s))
+      refused.call(create_recurrence_should_fail(**copy))
+      destroy_recurrence(copying)
+    end
+
+    first, second = copies.map { |copy| create_recurrence(**copy) }
+    patch "#{issue_recurrence_path(first)}.js", params: {recurrence: reopen}
+    refused.call(assigns(:recurrence).errors)
+    assert_equal ['copy_first', 'copy_last'], [first, second].map { |r| r.reload.creation_mode }
+  end
+
+  # Combined before that was refused
+  def test_existing_creation_mode_reopen_next_to_a_copying_one
+    @issue1.update!(start_date: Date.new(2018, 9, 15), due_date: Date.new(2018, 9, 20))
+    copying = create_recurrence
+    reopening = create_recurrence(anchor_mode: :last_issue_flexible)
+    reopening.update_columns(creation_mode: :reopen)
+
+    travel_to(Date.new(2018, 9, 22))
+    assert_equal copying.reload.issue, renew_all_when_due(1).recurrence_of
+    Setting.plugin_issue_recurring = Setting.plugin_issue_recurring.merge(copy_recurrences: true)
+    copy = copy_issue(@issue1, @project1, subject: 'Copy')
+    assert_equal ['copy_first', 'reopen'], copy.recurrences.map(&:creation_mode)
+
+    patch "#{issue_recurrence_path(copying)}.js", params: {recurrence: {multiplier: 2}}
+    assert assigns(:recurrence).errors.added?(:creation_mode, :either_reopen_or_copy)
+    destroy_recurrence(reopening)
+    update_recurrence(copying, multiplier: 2)
+  end
+
   def test_create_anchor_modes_with_delay
     @issue1.update!(start_date: Date.new(2018,9,15), due_date: Date.new(2018,9,20))
 
@@ -162,6 +206,7 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
   # of random length
   def test_create_multiple_recurrences
     @issue1.update!(start_date: Date.new(2018,9,15), due_date: Date.new(2018,9,20))
+    @issue2.update!(start_date: Date.new(2018, 9, 15), due_date: Date.new(2018, 9, 20))
 
     IssueRecurrence::creation_modes.each_key do |creation_mode|
       IssueRecurrence::anchor_modes.each_key do |anchor_mode|
@@ -173,7 +218,9 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
           params[:anchor_date] = Date.current
         end
 
-        r = create_recurrence(**params)
+        # Schedules that reopen an issue are not combined with schedules that copy it
+        issue = creation_mode == 'reopen' ? @issue2 : @issue1
+        r = create_recurrence(issue, **params)
         # multiple reopen allowed only for :date_fixed_after_close
         if (creation_mode == 'reopen') && (anchor_mode != 'date_fixed_after_close')
           destroy_recurrence(r)
@@ -2401,7 +2448,8 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
       travel_to(Date.new(2019,7,25))
       rs = r_perm.map do |r_params|
         r_params.update(anchor_to_start: true)
-        create_recurrence(**r_params)
+        # Combined before that was refused
+        IssueRecurrence.new(issue: @issue1, **r_params).tap { |r| r.save!(validate: false) }
       end
 
       travel_to(Date.new(2019,8,20))

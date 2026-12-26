@@ -20,6 +20,9 @@ de:
             creation_mode:
               only_one_reopen: 'nur eine Wiederholung kann das Ticket auf Basis des
                 Schließdatums wieder öffnen'
+              either_reopen_or_copy: 'Wiederholungen können das Ticket wieder öffnen oder
+                kopieren, nicht beides: das Öffnen verschiebt die Daten, auf denen die
+                Kopien basieren'
               derived_dates_reopen_requires_subtasks: 'das Ticket kann nicht ohne
                 untergeordnete Tickets wieder geöffnet werden, wenn Beginn und Abgabedatum
                 von diesen stammen (siehe Administration -> Konfiguration -> Tickets ->

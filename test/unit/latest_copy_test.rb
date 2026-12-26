@@ -69,7 +69,9 @@ class LatestCopyTest < ActiveSupport::TestCase
     issue = template
     recurrence = schedule(issue)
     copy, = renew(recurrence)
-    reopening = schedule(issue, creation_mode: :reopen, anchor_mode: :last_issue_flexible)
+    # Combined before that was refused
+    reopening = schedule(issue, anchor_mode: :last_issue_flexible)
+    reopening.update_columns(creation_mode: :reopen)
     renew(reopening)
     assert_equal issue, reopening.reload.last_issue
     reopening.destroy

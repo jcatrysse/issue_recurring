@@ -9,6 +9,7 @@ Changed behaviour:
 * a recurrence is created on its own start date (due date if there is no start date). Until now the next one was created as soon as the previous one had started, for a yearly schedule almost a year too early. This applies to all schedules, existing ones included; schedules based on the closing of an issue and _reopen_ schedules now wait for the new date too. Issues that have already been created stay as they are
 * monthly and yearly schedules based on the last recurrence keep to the planned day when they are delayed. Until now the dates after the first recurrence were calculated from the delayed date: _3rd Thursday, delayed by 2 days_ went on as _3rd Saturday_. The next dates of such schedules can move, mostly by a few days; the form shows them in its preview. Daily and weekly schedules keep their dates
 * the delay counts once when a schedule based on the last recurrence after its close date passes over periods, not once for each of them
+* a schedule that reopens an issue cannot be combined with schedules that copy it: reopening moves the dates of the issue, and the copying schedules stopped without a message. Existing combinations go on as before until one of them is edited
 
 New features:
 * number of days ahead per schedule: 14 creates each recurrence 14 days before its start date; 0 (default, also for existing schedules) creates it on the date itself. Setting _Renew ahead_ remains as a minimum for all schedules: the earlier of the two days counts

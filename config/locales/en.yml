@@ -20,6 +20,8 @@ en:
             creation_mode:
               only_one_reopen: 'only one reopening recurrence calculated from close date
                 is allowed'
+              either_reopen_or_copy: 'recurrences can either reopen an issue or copy it, not
+                both: reopening moves the dates the copies are based on'
               derived_dates_reopen_requires_subtasks: 'cannot reopen issue excluding
                 subtasks if start and due dates are derived from subtasks (check
                 Administration -> Settings -> Issue tracking -> Parent tasks attributes)'

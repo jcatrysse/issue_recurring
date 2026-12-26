@@ -15,7 +15,7 @@ Greatest emphasis in development is put on reliability. Scheduling algorithms ar
 The most notable features of this plugin include:
 * seamless integration with Redmine regarding look and workflow,
 * recurrence schedule creation/edition/deletion directly from form on issue page (no page reloading),
-* multiple recurrence schedules per issue possible (except for _reopen_ recurrence based on close date, where only 1 schedule is possible),
+* multiple recurrence schedules per issue possible (except for _reopen_ recurrence based on close date, where only 1 schedule is possible; schedules that reopen the issue cannot be combined with schedules that copy it),
 * creation of next recurrence by means of:
   * copying first issue,
   * copying last recurrence of issue,

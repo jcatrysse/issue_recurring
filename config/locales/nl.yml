@@ -20,6 +20,9 @@ nl:
             creation_mode:
               only_one_reopen: 'er kan maar één herhaling zijn die het issue heropent op
                 basis van de sluitdatum'
+              either_reopen_or_copy: 'herhalingen kunnen een issue heropenen of kopiëren,
+                niet allebei: heropenen verschuift de datums waarop de kopieën gebaseerd
+                zijn'
               derived_dates_reopen_requires_subtasks: 'het issue kan niet heropend worden
                 zonder subtaken als de startdatum en de verwachte einddatum van de subtaken
                 komen (zie Administratie -> Instellingen -> Issue tracking -> Attributen van

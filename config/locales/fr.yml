@@ -20,6 +20,9 @@ fr:
             creation_mode:
               only_one_reopen: 'une seule récurrence peut rouvrir la demande en fonction
                 de la date de fermeture'
+              either_reopen_or_copy: 'les récurrences peuvent rouvrir la demande ou la
+                copier, pas les deux : la réouverture déplace les dates sur lesquelles les
+                copies sont basées'
               derived_dates_reopen_requires_subtasks: 'la demande ne peut pas être
                 rouverte sans ses sous-tâches si le début et l''échéance proviennent des
                 sous-tâches (voir Administration -> Configuration -> Suivi des demandes ->

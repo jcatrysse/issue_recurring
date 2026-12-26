@@ -1,6 +1,6 @@
 // Function: two schedules on one issue. Each keeps its own last recurrence when
-// recurrences or the other schedule are deleted; the list keeps its order; an issue
-// that a schedule has reopened can be deleted.
+// recurrences or the other schedule are deleted; the list keeps its order; a schedule
+// that reopens the issue is refused; an issue that was reopened can be deleted.
 import { e2e } from '../../.codex/e2e/lib.mjs';
 import { rails, fillRecurrence, projectPage } from './helpers.mjs';
 
@@ -60,6 +60,26 @@ await addSchedule({ creation_mode: 'copy_last', mode: 'daily', multiplier: 3, an
 const [first, second] = await schedules();
 if (!second) t.problems.push('two schedules expected');
 await t.shot('added', 'Two schedules on one issue: weekly from the first issue, every 3 days from the last recurrence');
+
+// Reopening the issue would move the dates the copies are based on
+const language = code => rails(`User.find_by!(login: 'manager').update_column(:language, '${code}')`);
+for (const [code, message] of [['en', /either reopen an issue or copy it/], ['nl', /heropenen of kopiëren, niet allebei/]]) {
+  language(code);
+  await openIssue();
+  await p().click('#issue_recurrences > .contextual a.icon-add');
+  await p().waitForSelector('#recurrence-form');
+  await fillRecurrence(p(), { creation_mode: 'reopen', anchor_mode: 'last_issue_flexible' });
+  await p().locator('#recurrence-preview .nodata', { hasText: message }).waitFor({ timeout: 10000 })
+    .catch(() => t.problems.push(`${code}: the preview does not give the reason`));
+  await p().click('#recurrence-form input[type=submit]');
+  await p().waitForSelector('#recurrence-errors #errorExplanation');
+  t.check(`reopening refused (${code})`);
+  const text = await p().locator('#recurrence-errors').innerText();
+  if (!message.test(text)) t.problems.push(`${code} message: ${text}`);
+  if ((await schedules()).length !== 2) t.problems.push(`${code}: schedule that reopens the issue added`);
+  await t.shot(`reopen-refused-${code}`, `A schedule that reopens the issue next to those that copy it is refused (${code})`);
+}
+language('en');
 
 // Recurrences in the order: first, second, second, first
 const [a1, b1, b2, a2] = JSON.parse(rails(`

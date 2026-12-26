@@ -25,6 +25,9 @@ es:
               #only_one_reopen: 'solamente una recurrencia puede ser programada in situ'
               only_one_reopen: 'only one reopening recurrence calculated from close date
                 is allowed'
+              either_reopen_or_copy: 'las recurrencias pueden reabrir la petición o
+                copiarla, no ambas cosas: al reabrirla cambian las fechas en las que se
+                basan las copias'
               derived_dates_reopen_requires_subtasks: 'cannot reopen issue excluding
                 subtasks if start and due dates are derived from subtasks (check
                 Administration -> Settings -> Issue tracking -> Parent tasks attributes)'
