@@ -121,6 +121,7 @@ module IssueRecurringTestCase
   #  * if default parameter is set to nil, don't set it at all (applies only to
   #    optional attributes)
   #  `defaults` are not validated.
+  # Values are within what the form accepts for a new recurrence.
   #
   # TODO: return auxiliary information regarding what conditions can be changed and
   # in what way to obtain invalid recurrence - then test if UI disallows such
@@ -185,9 +186,9 @@ module IssueRecurringTestCase
     case rand(1..4)
     when 1
       conditions[:date_limit] = optional.fetch(:date_limit,
-        (conditions[:anchor_date] || Date.current) + rand([1..31, 32..3650].sample).days)
+        [conditions[:anchor_date], Date.current].compact.max + rand([1..31, 32..3650].sample).days)
     when 2
-      conditions[:count_limit] = optional.fetch(:count_limit, rand([0..12, 13..1000].sample))
+      conditions[:count_limit] = optional.fetch(:count_limit, rand([1..12, 13..1000].sample))
     else
       # 50% times do not set the limit
     end
