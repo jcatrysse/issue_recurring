@@ -97,6 +97,13 @@ module IssueRecurring
       dates_str.empty? ? '-' : dates_str
     end
 
+    # The dates without those hidden from the user
+    def visible_dates(recurrence, dates_list)
+      dates_list.map do |dates|
+        dates.reject { |label, _| recurrence.issue.recurrence_date_hidden?(label) }
+      end
+    end
+
     def next_recurrences(dates_list, intro=true)
       "#{"#{t '.next_recurrence'} " if intro}#{format_dates(dates_list)}".html_safe
     end
@@ -105,11 +112,16 @@ module IssueRecurring
       "#{"#{t '.predicted_recurrence'} " if intro}#{format_dates(dates_list)}".html_safe
     end
 
-    # Day the predicted recurrence is going to be created
+    # Day the predicted recurrence is going to be created, nil when the date it is
+    # counted from is hidden from the user
     def predicted_creation_date(recurrence, dates_list)
-      return if dates_list.empty?
+      return if dates_list.empty? || creation_date_hidden?(recurrence, dates_list)
 
       format_date([recurrence.creation_date(dates_list.first), Date.current].max)
+    end
+
+    def creation_date_hidden?(recurrence, dates_list)
+      recurrence.issue.recurrence_date_hidden?(dates_list.first[:start] ? :start : :due)
     end
 
     def edit_button(r)

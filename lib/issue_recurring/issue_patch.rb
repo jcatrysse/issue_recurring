@@ -53,6 +53,16 @@ module IssueRecurring
         r.update_columns(last_issue_id: r.issue.recurrence_copies.last&.id)
       end
 
+      # Whether redmine_issue_field_visibility hides the start or due date (+label+
+      # :start or :due) from the user, and with it the dates counted from it.
+      def recurrence_date_hidden?(label)
+        respond_to?(:hidden_core_field?) && hidden_core_field?("#{label}_date")
+      end
+
+      def recurrence_dates_hidden?
+        [:start, :due].all? { |label| recurrence_date_hidden?(label) }
+      end
+
       def default_reassign
         self.assigned_to = nil
         default_assign

@@ -162,10 +162,11 @@ class IssueRecurrence < ActiveRecord::Base
 
     *, ref_dates = self.reference_dates(assume_closed_at = Date.current)
     ref_description = ''
-    if ref_dates.nil? || FLEXIBLE_ANCHORS.include?(self.anchor_mode)
+    label = self.anchor_to_start ? :start : :due
+    if ref_dates.nil? || FLEXIBLE_ANCHORS.include?(self.anchor_mode) ||
+        self.issue.recurrence_date_hidden?(label)
       ref_description = " #{l("#{s}.mode_descriptions.#{self.mode}")}"
     elsif MONTHLY_MODES.include?(self.mode)
-      label = self.anchor_to_start ? :start : :due
       date = ref_dates[label]
       unless date.nil?
         days_to_eom = (date.end_of_month.mday - date.mday + 1).to_i

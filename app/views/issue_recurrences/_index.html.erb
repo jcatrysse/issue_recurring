@@ -11,6 +11,7 @@
 
 <% if @recurrences.present? %>
   <%= recurrence_series_totals_tag(@series.values, estimated_time, spent_time) %>
+  <% dates_hidden = @recurrences.first.issue.recurrence_dates_hidden? %>
   <div class="autoscroll">
   <table id="project_recurrences" class="list odd-even">
     <thead>
@@ -18,9 +19,11 @@
         <th><%= t '.issue' %></th>
         <th><%= t '.mode' %></th>
         <th><%= t '.last_recurrence' %></th>
-        <th><%= t '.next_recurrence' %></th>
-        <th><%= t '.predicted_recurrence' %></th>
-        <th><%= t '.predicted_creation' %></th>
+        <% unless dates_hidden %>
+          <th><%= t '.next_recurrence' %></th>
+          <th><%= t '.predicted_recurrence' %></th>
+          <th><%= t '.predicted_creation' %></th>
+        <% end %>
         <th><%= t '.include_subtasks' %></th>
         <th><%= t '.creation_mode' %></th>
         <th><%= t '.anchor_mode' %></th>
@@ -42,9 +45,11 @@
           <td class="subject"><%= issue_link(r) %></td>
           <td class="mode"><%= mode(r) %></td>
           <td class="last"><%= last_recurrence(r, false) %></td>
-          <td class="next"><%= next_recurrences(@next_dates[r], false) %></td>
-          <td class="next"><%= predicted_recurrences(@predicted_dates[r], false) %></td>
-          <td class="created"><%= predicted_creation_date(r, @predicted_dates[r]) %></td>
+          <% unless dates_hidden %>
+            <td class="next"><%= next_recurrences(visible_dates(r, @next_dates[r]), false) %></td>
+            <td class="next"><%= predicted_recurrences(visible_dates(r, @predicted_dates[r]), false) %></td>
+            <td class="created"><%= predicted_creation_date(r, @predicted_dates[r]) %></td>
+          <% end %>
           <td class="subtasks"><%= checked_image r.include_subtasks %></td>
           <td class="creation"><%= creation_mode(r) %></td>
           <td class="anchor"><%= anchor_mode(r) %></td>

@@ -3401,6 +3401,56 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
     end
   end
 
+  # Hides core fields from alice with redmine_issue_field_visibility, or the way that
+  # plugin does when it is not installed.
+  def hide_fields(*fields)
+    if Redmine::Plugin.installed?(:redmine_issue_field_visibility)
+      roles = users(:alice).roles_for_project(@project1)
+      Setting.plugin_redmine_issue_field_visibility =
+        {'hiddenfields' => roles.to_h { |role| [role.id.to_s, fields.index_with('1')] }}
+    else
+      Issue.any_instance.stubs(:hidden_core_field?).returns(false)
+      fields.each { |f| Issue.any_instance.stubs(:hidden_core_field?).with(f).returns(true) }
+    end
+  end
+
+  # All dates in the elements, in order
+  def dates_in(selector)
+    css_select(selector).text.scan(/\d{4}-\d\d-\d\d/)
+  end
+
+  def test_dates_hidden_by_another_plugin
+    Setting.date_format = '%Y-%m-%d'
+    travel_to(Date.new(2026, 12, 23))
+    @issue1.update!(start_date: Date.new(2026, 12, 14), due_date: Date.new(2026, 12, 16))
+    form = {mode: :monthly_day_from_first, anchor_mode: :first_issue_fixed, anchor_to_start: true}
+    create_recurrence(**form)
+    start, due = %w[2027-01-14 2027-01-16]
+    {
+      [] => [[start, due, start], [start, due, start], 'on 14th day'],
+      ['start_date'] => [[due], [due, nil], 'on the same day of month'],
+      ['due_date'] => [[start, start], [start, start], 'on 14th day'],
+      ['start_date', 'due_date'] => [[], nil, 'on the same day of month']
+    }.each do |fields, (dates, preview_row, description)|
+      hide_fields(*fields)
+
+      get issue_path(@issue1)
+      assert_response :ok
+      assert_equal dates, dates_in('#issue_recurrences'), fields
+      assert_select '#issue_recurrences td.description', text: /#{description}/
+      assert_select '#issue_recurrences #next', dates.any? ? 1 : 0
+
+      get project_recurrences_path(@project1)
+      assert_response :ok
+      assert_equal dates, dates_in('#project_recurrences'), fields
+      assert_select '#project_recurrences th', text: 'Next', count: dates.any? ? 1 : 0
+
+      preview(multiplier: 1, **form)
+      assert_response :ok
+      preview_row ? assert_equal(preview_row.compact, preview_rows.first) : assert_empty(response.body)
+    end
+  end
+
   def test_preview_shows_next_recurrences_and_saves_nothing
     Setting.date_format = '%Y-%m-%d'
     travel_to(Date.new(2026, 12, 23))

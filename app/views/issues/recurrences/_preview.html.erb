@@ -4,7 +4,8 @@
 <% elsif @upcoming.empty? %>
   <p class="nodata"><%= t('.none') %></p>
 <% else %>
-  <% columns = [:start, :due].select { |label| @upcoming.first[label] } %>
+  <% columns = [:start, :due].select { |label| visible_dates(@recurrence, @upcoming).first[label] } %>
+  <% creation_hidden = creation_date_hidden?(@recurrence, @upcoming) %>
   <div class="autoscroll">
   <table class="list odd-even">
     <thead>
@@ -12,7 +13,9 @@
         <% columns.each do |label| %>
           <th style="white-space: normal; padding: 4px 2px;"><%= l("field_#{label}_date") %></th>
         <% end %>
-        <th style="white-space: normal; padding: 4px 2px;"><%= t(@recurrence.reopen? ? '.reopened_on' : '.created_on') %></th>
+        <% unless creation_hidden %>
+          <th style="white-space: normal; padding: 4px 2px;"><%= t(@recurrence.reopen? ? '.reopened_on' : '.created_on') %></th>
+        <% end %>
       </tr>
     </thead>
     <tbody>
@@ -21,7 +24,9 @@
           <% columns.each do |label| %>
             <td style="padding: 4px 2px;"><%= format_date(dates[label]) %></td>
           <% end %>
-          <td style="padding: 4px 2px;"><%= format_date(dates[:created]) %></td>
+          <% unless creation_hidden %>
+            <td style="padding: 4px 2px;"><%= format_date(dates[:created]) %></td>
+          <% end %>
         </tr>
       <% end %>
       <% reset_cycle %>
