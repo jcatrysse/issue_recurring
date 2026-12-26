@@ -56,7 +56,8 @@ class IssueRecurrencesController < ApplicationController
   end
 
   def destroy
-    raise Unauthorized unless @recurrence.destroy
+    raise Unauthorized unless @recurrence.editable?
+    @recurrence.destroy
     # The totals change with the schedule, on the list as on the issue page
     params[:project_list] ? load_project_recurrences : load_issue_recurrences(reload: true)
     flash.now[:notice] = t('.success')

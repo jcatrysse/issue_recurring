@@ -143,7 +143,6 @@ class IssueRecurrence < ActiveRecord::Base
 
     @journal_notes = +''
   end
-  before_destroy :editable?
 
   attr_reader :journal_notes, :renewing
 

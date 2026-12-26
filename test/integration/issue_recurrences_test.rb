@@ -245,6 +245,17 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
     destroy_recurrence(recurrence)
   end
 
+  def test_destroy_only_when_issue_is_editable
+    @issue1.update!(start_date: Date.new(2018, 9, 15), due_date: Date.new(2018, 9, 20))
+    recurrence = create_recurrence
+    roles = users(:alice).roles_for_project(@issue1.project)
+    roles.each { |role| role.remove_permission! :edit_issues, :edit_own_issues }
+    destroy_recurrence_should_fail(recurrence, error_code: :forbidden)
+
+    roles.each { |role| role.add_permission! :edit_issues }
+    destroy_recurrence(recurrence)
+  end
+
   def test_show_issue_shows_recurrences_only_when_view_permission_granted
     @issue1.update!(start_date: Date.new(2018,9,15), due_date: Date.new(2018,9,20))
     create_recurrence
