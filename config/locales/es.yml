@@ -12,9 +12,7 @@ es:
             anchor_mode:
               delay_requires_fixed_anchor: 'el retraso no puede ser especificado para
                 recurrencias basadas en fecha de cierre'
-              blank_issue_dates_require_reopen: 'recurrencias basadas en asunto o fechas de
-                última ocurrencia, no pueden ser creadas cuando ambas fechas (inicio y fin)
-                están en blanco'
+              blank_issue_dates_require_reopen: recurrencias basadas en la petición o en las fechas de última ocurrencia, no pueden ser creadas cuando ambas fechas (inicio y fin) están en blanco
               reopen_requires_close_date_based: solo las recurrencias basadas en la fecha de cierre pueden reabrir la petición
             creation_mode:
               only_one_reopen: solo se permite una recurrencia que reabra la petición a partir de la fecha de cierre
