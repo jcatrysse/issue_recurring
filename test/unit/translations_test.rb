@@ -4,6 +4,9 @@ require File.expand_path('../test_helper', __dir__)
 
 # Texts that were still English
 class TranslationsTest < ActiveSupport::TestCase
+  # No fixtures: Redmine's fixtures :all would stay behind for the tests of the plugin, which have their own
+  self.fixture_table_names = []
+
   # Words that are not the term of Redmine, or not the term the other texts use
   OTHER_WORDS = { 'es' => /basadas en asunto/ }.freeze
   TEXTS = {
