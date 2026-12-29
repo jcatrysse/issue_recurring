@@ -1,6 +1,6 @@
 # Spanish strings go here for Rails i18n, author: https://github.com/lupa18
 es:
-  field_recurrence_of: 'Recurrence of'
+  field_recurrence_of: Recurrencia de
   activerecord:
     errors:
       models:
@@ -15,22 +15,13 @@ es:
               blank_issue_dates_require_reopen: 'recurrencias basadas en asunto o fechas de
                 última ocurrencia, no pueden ser creadas cuando ambas fechas (inicio y fin)
                 están en blanco'
-              # TODO: update translation, previous version saved for reference
-              #reopen_requires_close_date_based: 'solo recurrencias dependientes de fecha de
-              #  cierre pueden modificar una petición in situ'
-              reopen_requires_close_date_based: 'only recurrences dependent on close date
-                can reopen issue'
+              reopen_requires_close_date_based: solo las recurrencias basadas en la fecha de cierre pueden reabrir la petición
             creation_mode:
-              # TODO: update translation, previous version saved for reference
-              #only_one_reopen: 'solamente una recurrencia puede ser programada in situ'
-              only_one_reopen: 'only one reopening recurrence calculated from close date
-                is allowed'
+              only_one_reopen: solo se permite una recurrencia que reabra la petición a partir de la fecha de cierre
               either_reopen_or_copy: 'las recurrencias pueden reabrir la petición o
                 copiarla, no ambas cosas: al reabrirla cambian las fechas en las que se
                 basan las copias'
-              derived_dates_reopen_requires_subtasks: 'cannot reopen issue excluding
-                subtasks if start and due dates are derived from subtasks (check
-                Administration -> Settings -> Issue tracking -> Parent tasks attributes)'
+              derived_dates_reopen_requires_subtasks: no se puede reabrir la petición excluyendo subtareas si las fechas de inicio y fin se derivan de las subtareas (vea Administración -> Configuración -> Peticiones -> Atributos de la tarea padre)
             anchor_to_start:
               start_mode_requires_date: 'recurrencias basadas en fecha de inicio no pueden
                 ser creadas para peticiones sin fecha de inicio'
@@ -39,22 +30,15 @@ es:
             date_limit:
               not_in_future: 'el límite de fecha para una recurrencia proporcionada por el
                 usuario debe ser futuro'
-              not_after_anchor_date: 'user provided limit date has to be later than the
-                fixed date the recurrence is based on'
+              not_after_anchor_date: el límite de fecha proporcionado por el usuario debe ser posterior a la fecha fija en la que se basa la recurrencia
   issue_recurrences_menu_caption: 'Recurrencias'
   project_module_issue_recurring: 'Recurrencias'
   permission_view_issue_recurrences: 'Ver recurrencias'
   permission_manage_issue_recurrences: 'Administrar recurrencias'
-  # TODO: update translation, previous version saved for reference
-  # warning_renew: "*Advertencia!* No se puede renovar recurrencia, issue #%{id}: %{errors}."
-  warning_renew: "*Warning!* Can't renew recurrence referring to issue #%{id}: %{errors}."
-  warning_keep_assignee: "*Warning!* Can't assign newly recurred issue #%{id} to @%{login}.
-    Default assignment rules will apply."
-  warning_author: "*Warning!* Nonexistent user %{login} can't be set as the author of newly
-    recurred issue #%{id}. Keeping author from reference issue. Please select existing user
-    in plugin settings for future recurrences."
-  warning_copy_relation: "*Warning!* Couldn't copy relation %{relation} to issue #%{id}:
-    %{errors}."
+  warning_renew: "*¡Advertencia!* No se puede renovar la recurrencia de la petición #%{id}: %{errors}."
+  warning_keep_assignee: "*¡Advertencia!* No se puede asignar la nueva petición #%{id} a @%{login}. Se aplicarán las reglas de asignación por defecto."
+  warning_author: "*¡Advertencia!* El usuario %{login} no existe y no puede ser el autor de la nueva petición #%{id}. Se conserva el autor de la petición original. Seleccione un usuario existente en la configuración del plugin para las próximas recurrencias."
+  warning_copy_relation: "*¡Advertencia!* No se pudo copiar la relación %{relation} a la petición #%{id}: %{errors}."
   settings:
     issue_recurrences:
       author: 'Establecer autor para nueva recurrencia a'
@@ -66,15 +50,13 @@ es:
       journal_mode_hint: 'el registro solo se agrega en la petición referenciada (no en la
         nueva copia)'
       journal_modes:
-        never: 'never'
-        always: 'always'
-        on_reopen: 'on reopen only'
-      copy_recurrences: 'Copy recurrences on issue copy'
-      copy_recurrences_hint: 'applies regardless of whether issues are copied directly or
-        as a result of project copy'
-      copy_relation_types: 'Copy relations when creating recurrences'
-      copy_relation_types_hint: 'select relation types to copy from the reference issue into
-        each recurrence'
+        never: nunca
+        always: siempre
+        on_reopen: solo al reabrir
+      copy_recurrences: Copiar las recurrencias al copiar una petición
+      copy_recurrences_hint: se aplica tanto si la petición se copia directamente como al copiar un proyecto
+      copy_relation_types: Copiar las relaciones al crear recurrencias
+      copy_relation_types_hint: seleccione los tipos de relación que se copian de la petición original a cada recurrencia
       renew_ahead: 'Crear recurrencias con una antelación mínima de'
       renew_ahead_hint: 'se aplica a todas las series; una serie que pide más días de
         antelación conserva los suyos'
@@ -82,10 +64,10 @@ es:
     index:
       heading: 'Recurrencias de petición'
       issue: 'Petición'
-      mode: 'Every'
+      mode: Cada
       last_recurrence: 'Última recurrencia'
       next_recurrence: 'Próxima recurrencia'
-      predicted_recurrence: 'Predicted'
+      predicted_recurrence: Prevista
       predicted_creation: 'Se crea el'
       include_subtasks: '¿Subtareas?'
       creation_mode: 'Crear'
@@ -108,11 +90,11 @@ es:
         last_issue_fixed_after_close: 'última petición (después de fecha de cierre) como'
         date_fixed_after_close: 'fecha fija (después de fecha de cierre) como'
     create:
-      success: 'New issue recurrence created.'
+      success: Recurrencia de petición creada.
     update:
-      success: 'Issue recurrence updated.'
+      success: Recurrencia de petición actualizada.
     destroy:
-      success: 'Issue recurrence deleted.'
+      success: Recurrencia de petición eliminada.
   issues:
     issue_recurrences_hook:
       recurrences: 'Recurrencias'
@@ -121,7 +103,7 @@ es:
       index:
         last_recurrence: 'Última:'
         next_recurrence: 'Próxima:'
-        predicted_recurrence: 'Predicted:'
+        predicted_recurrence: "Prevista:"
         predicted_creation: 'Se creará el:'
       form:
         label_action: 'Acción'
@@ -160,7 +142,7 @@ es:
         creation_modes:
           copy_first: '<b>Copiar</b>'
           copy_last: 'Copiar <b>última recurrencia</b> de'
-          reopen: '<b>Reopen</b>'
+          reopen: <b>Reabrir</b>
         issue: 'petición'
         include_subtasks:
           :true: 'incluyendo subtareas'
@@ -240,7 +222,7 @@ es:
           days: 'día(s)'
           weeks: 'semana(s)'
           months: 'mes(es)'
-          years: 'year(s)'
+          years: año(s)
         delay_intervals:
           days:
             one: 'día'
