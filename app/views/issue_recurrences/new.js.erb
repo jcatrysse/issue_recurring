@@ -1,3 +1,5 @@
 $('#new-recurrence')
   .html('<%= escape_javascript(render :partial => 'issues/recurrences/form') %>');
-$('recurrence_creation_mode').focus();
+updateRecurrencesPanel();
+$('#content > .contextual .drdn').removeClass('expanded');
+$('#recurrence_creation_mode').focus();

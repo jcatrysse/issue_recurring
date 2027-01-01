@@ -109,6 +109,7 @@ nl:
       success: 'Herhaling verwijderd.'
   issues:
     issue_recurrences_hook:
+      add_recurrence: 'Herhaling toevoegen'
       recurrences: 'Herhalingen'
       this_is_recurrence: 'Dit is een herhaling van'
     recurrences:

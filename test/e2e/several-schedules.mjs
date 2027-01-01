@@ -2,7 +2,7 @@
 // recurrences or the other schedule are deleted; the list keeps its order; a schedule
 // that reopens the issue is refused; an issue that was reopened can be deleted.
 import { e2e } from '../../.codex/e2e/lib.mjs';
-import { rails, fillRecurrence, projectPage } from './helpers.mjs';
+import { rails, fillRecurrence, openRecurrenceForm, projectPage } from './helpers.mjs';
 
 const seed = JSON.parse(rails(`
 User.current = User.find_by!(login: 'admin')
@@ -45,8 +45,7 @@ const deleteIssue = async id => {
   if (rails(`print Issue.exists?(${id})`).endsWith('true')) t.problems.push(`issue ${id} not deleted`);
 };
 const addSchedule = async (values) => {
-  await p().click('#issue_recurrences > .contextual a.icon-add');
-  await p().waitForSelector('#recurrence-form');
+  await openRecurrenceForm(p());
   await fillRecurrence(p(), values);
   await p().click('#recurrence-form input[type=submit]');
   await p().waitForSelector('#recurrence-form', { state: 'detached' });
@@ -66,8 +65,7 @@ const language = code => rails(`User.find_by!(login: 'manager').update_column(:l
 for (const [code, message] of [['en', /either reopen an issue or copy it/], ['nl', /heropenen of kopiëren, niet allebei/]]) {
   language(code);
   await openIssue();
-  await p().click('#issue_recurrences > .contextual a.icon-add');
-  await p().waitForSelector('#recurrence-form');
+  await openRecurrenceForm(p());
   await fillRecurrence(p(), { creation_mode: 'reopen', anchor_mode: 'last_issue_flexible' });
   await p().locator('#recurrence-preview .nodata', { hasText: message }).waitFor({ timeout: 10000 })
     .catch(() => t.problems.push(`${code}: the preview does not give the reason`));

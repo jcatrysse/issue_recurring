@@ -104,6 +104,7 @@ en:
       success: 'Issue recurrence deleted.'
   issues:
     issue_recurrences_hook:
+      add_recurrence: 'Add recurrence'
       recurrences: 'Recurrences'
       this_is_recurrence: 'This is a recurrence of'
     recurrences:

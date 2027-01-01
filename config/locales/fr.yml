@@ -108,6 +108,7 @@ fr:
       success: 'Récurrence supprimée.'
   issues:
     issue_recurrences_hook:
+      add_recurrence: 'Ajouter une récurrence'
       recurrences: 'Récurrences'
       this_is_recurrence: 'Ceci est une récurrence de'
     recurrences:

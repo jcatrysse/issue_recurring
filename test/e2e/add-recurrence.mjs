@@ -1,7 +1,7 @@
 // Function: add a recurrence to an issue (Add link in the panel, AJAX form,
 // IssueRecurrencesController#new/#create, permission manage_issue_recurrences).
 import { e2e } from '../../.codex/e2e/lib.mjs';
-import { rails, reset, fillRecurrence, projectPage } from './helpers.mjs';
+import { rails, reset, fillRecurrence, openRecurrenceForm, projectPage } from './helpers.mjs';
 
 const ids = reset();
 const t = await e2e('add-recurrence');
@@ -9,8 +9,7 @@ const p = () => t.page;
 
 await t.login('manager');
 await t.go(`/issues/${ids.panel}`);
-await p().click('#issue_recurrences a:has-text("Add")');
-await p().waitForSelector('#recurrence-form');
+await openRecurrenceForm(p());
 t.check('open form');
 await t.shot('form', 'Add opens the recurrence form inside the panel (AJAX)');
 
@@ -53,8 +52,7 @@ puts
 print({id: issue.id, project: issue.project.name}.to_json)
 `).split('\n').pop());
 await projectPage(t, undated.project, 'issues', undated.id);
-await p().click('#issue_recurrences a:has-text("Add")');
-await p().waitForSelector('#recurrence-form');
+await openRecurrenceForm(p());
 const choices = await p().locator('#recurrence_anchor_mode option:enabled').evaluateAll(all => all.map(o => o.value));
 if (choices.length !== 3 || choices.some(c => /_fixed$|fixed_after_close$/.test(c) && c !== 'date_fixed_after_close')) {
   t.problems.push(`issue without dates: offered ${choices}`);
@@ -63,7 +61,7 @@ await p().waitForTimeout(1000);
 t.check('form of an issue without dates');
 await t.shot('without-dates', 'An issue without dates: no schedule from its dates can be chosen');
 for (const [i, choice] of choices.entries()) {
-  if (i) { await p().click('#issue_recurrences a:has-text("Add")'); await p().waitForSelector('#recurrence-form'); }
+  if (i) { await openRecurrenceForm(p()); }
   await p().selectOption('#recurrence_anchor_mode', choice);
   await p().click('#recurrence-form input[type=submit]');
   await p().waitForFunction(n => document.querySelectorAll('#recurrences tr').length === n, i + 1, { timeout: 10000 })

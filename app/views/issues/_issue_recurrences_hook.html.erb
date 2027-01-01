@@ -1,6 +1,6 @@
 <% if User.current.allowed_to?(:view_issue_recurrences, @project) %>
-  <hr/>
   <div id="issue_recurrences">
+    <hr/>
     <div class="contextual">
       <% if User.current.allowed_to?(:manage_issue_recurrences, @project) %>
         <%= link_to sprite_icon('add', t(:button_add)), new_issue_recurrence_path(@issue),
@@ -11,7 +11,7 @@
     <p><strong><%= t('.recurrences') %></strong></p>
 
     <% if @issue.recurrence_of.present? && @issue.recurrence_of != @issue %>
-      <p>
+      <p id="recurrence-of">
       <%= "#{t('.this_is_recurrence')} " %>
       <%= recurrence_issue_link(@issue.recurrence_of) %>
       </p>
@@ -23,4 +23,22 @@
 
     <div id="new-recurrence"></div>
   </div>
+
+  <%= javascript_tag do %>
+    // Without recurrences the panel is hidden and adding one is in the "..." menu of the issue
+    function updateRecurrencesPanel() {
+      var empty = !$('#recurrences > *, #new-recurrence > *, #recurrence-of').length;
+      $('#issue_recurrences').prop('hidden', empty);
+      $('.add-recurrence').toggle(empty);
+    }
+    updateRecurrencesPanel();
+    <% if User.current.allowed_to?(:manage_issue_recurrences, @project) %>
+      $(document).ready(function() {
+        $('#content > .contextual .drdn-items').append(
+          '<%= escape_javascript(link_to(sprite_icon('add', t('.add_recurrence')), new_issue_recurrence_path(@issue),
+                                         remote: true, class: 'icon add-recurrence')) %>');
+        updateRecurrencesPanel();
+      });
+    <% end %>
+  <% end %>
 <% end %>

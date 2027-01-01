@@ -55,6 +55,17 @@ class IssueRecurringSystemTestCase < ApplicationSystemTestCase
     end
   end
 
+  # In the "..." menu of the issue until it has recurrences, then in their panel
+  def open_recurrence_form
+    if has_selector?('#issue_recurrences')
+      within_issue_recurrences_panel { click_link t(:button_add) }
+    else
+      find('#content > .contextual .drdn-trigger', match: :first).click
+      click_link t('issues.issue_recurrences_hook.add_recurrence')
+    end
+    assert_selector '#recurrence-form', wait: 5
+  end
+
   def fill_in_form(attributes)
     helper_attrs = {}
     attributes.keys.grep(/_limit$/) { |k| helper_attrs[:limit_mode] = k.to_sym }
@@ -114,10 +125,9 @@ class IssueRecurringSystemTestCase < ApplicationSystemTestCase
     end
 
     visit issue_path(issue)
+    open_recurrence_form
     within_issue_recurrences_panel do
       assert_difference ['all("tr").length', 'IssueRecurrence.count'], 1 do
-        click_link t(:button_add)
-
         fill_in_form attributes
         yield if block_given?
 

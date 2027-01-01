@@ -31,6 +31,18 @@ export function renewAll() {
   return sh('bundle exec rake redmine:issue_recurring:renew_all');
 }
 
+// Opens the form for a new recurrence: in the "..." menu of the issue until it has
+// recurrences, then in their panel.
+export async function openRecurrenceForm(page) {
+  if (await page.locator('#issue_recurrences').isVisible()) {
+    await page.click('#issue_recurrences > .contextual a.icon-add');
+  } else {
+    await page.locator('#content > .contextual .drdn-trigger').first().click();
+    await page.locator('#content > .contextual .add-recurrence').first().click();
+  }
+  await page.waitForSelector('#recurrence-form');
+}
+
 // Fills and submits the recurrence form opened with "Add" or "Edit".
 export async function fillRecurrence(page, values) {
   for (const [field, value] of Object.entries(values)) {

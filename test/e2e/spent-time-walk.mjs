@@ -5,7 +5,7 @@
 // Browser, width and dark mode: see .codex/e2e/lib.mjs.
 import fs from 'node:fs';
 import { e2e } from '../../.codex/e2e/lib.mjs';
-import { rails } from './helpers.mjs';
+import { openRecurrenceForm, rails } from './helpers.mjs';
 
 const ids = JSON.parse(rails(fs.readFileSync('test/e2e/spent_time_walk.rb', 'utf8')).split('\n').pop());
 
@@ -137,8 +137,7 @@ expect('same list after a reload', live === await text('#project_recurrences_lis
 // 4. Issue page: adding and deleting a schedule changes the totals at once.
 await issuePage('Walk main project', ids.plain);
 expect('no totals without a series', (await count(panel)) === 0);
-await click('#issue_recurrences .contextual a', 'Add');
-await t.page.waitForSelector('#new-recurrence form');
+await openRecurrenceForm(t.page);
 await click('#new-recurrence form input[type=submit]', 'submit the schedule');
 await t.page.waitForSelector(panel, { timeout: 5000 }).catch(() => t.problems.push('no totals after adding a schedule'));
 await same('totals after adding', panel, 'Total (1 issue): Estimated time: 1.00 h, Spent time: 2.00 h');

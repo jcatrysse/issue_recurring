@@ -8,15 +8,27 @@ const t = await e2e('issue-panel');
 
 await t.login('manager');
 await t.go(`/issues/${ids.panel}`);
-if (!(await t.page.locator('#issue_recurrences').count())) t.problems.push('manager: no recurrences panel');
-if (!(await t.page.locator('#issue_recurrences a', { hasText: 'Add' }).count())) t.problems.push('manager: no Add link');
-if (await t.page.locator('#recurrences tr').count()) t.problems.push('manager: recurrences listed on a fresh issue');
-await t.shot('manager-empty', 'Manager (view + manage): panel with Add link, no recurrence yet (empty state)');
+const panel = () => t.page.locator('#issue_recurrences').isVisible();
+const inMenu = async () => {
+  await t.page.locator('#content > .contextual .drdn-trigger').first().click();
+  return t.page.locator('#content > .contextual .add-recurrence').first().isVisible();
+};
+if (await panel()) t.problems.push('manager: a panel without recurrences');
+if (!await inMenu()) t.problems.push('manager: no Add recurrence in the menu');
+await t.shot('manager-empty', 'Manager (view + manage): no recurrence yet, so no panel; the "..." menu offers Add recurrence');
+await t.page.locator('#content > .contextual .add-recurrence').first().click();
+await t.page.waitForSelector('#recurrence-form');
+if (!await panel()) t.problems.push('manager: the form is not shown');
+if (await t.page.locator('#content .drdn.expanded').count()) t.problems.push('manager: the menu stays open');
+if (await t.page.evaluate(() => document.activeElement.id) !== 'recurrence_creation_mode') t.problems.push('manager: the form has no focus');
+await t.shot('manager-form', 'The item opens the form in the panel, with the focus on its first field');
+await t.page.locator('#recurrence-form a', { hasText: 'Cancel' }).click();
+if (await panel()) t.problems.push('manager: the panel stays after Cancel');
 
 await t.login('admin');
 await t.go(`/issues/${ids.panel}`);
-if (!(await t.page.locator('#issue_recurrences a', { hasText: 'Add' }).count())) t.problems.push('admin: no Add link');
-await t.shot('admin', 'Admin: panel with Add link');
+if (!await inMenu()) t.problems.push('admin: no Add recurrence in the menu');
+await t.shot('admin', 'Admin: the "..." menu offers Add recurrence');
 
 await t.login('reporter');
 await t.go(`/issues/${ids.panel}`);

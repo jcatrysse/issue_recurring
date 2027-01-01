@@ -109,6 +109,7 @@ de:
       success: 'Wiederholung gelöscht.'
   issues:
     issue_recurrences_hook:
+      add_recurrence: 'Wiederholung hinzufügen'
       recurrences: 'Wiederholungen'
       this_is_recurrence: 'Dies ist eine Wiederholung von'
     recurrences:

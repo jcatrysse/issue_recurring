@@ -8,4 +8,5 @@
 <% else %>
   $('#recurrences')
     .html('<%= escape_javascript(render partial: 'issues/recurrences/index') %>');
+  updateRecurrencesPanel();
 <% end %>

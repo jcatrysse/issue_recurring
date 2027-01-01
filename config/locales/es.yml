@@ -95,6 +95,7 @@ es:
       success: Recurrencia de petición eliminada.
   issues:
     issue_recurrences_hook:
+      add_recurrence: 'Añadir recurrencia'
       recurrences: 'Recurrencias'
       this_is_recurrence: 'Esto es una recurrencia de'
     recurrences:

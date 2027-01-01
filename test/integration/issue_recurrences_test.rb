@@ -324,6 +324,22 @@ class IssueRecurrencesTest < IssueRecurringIntegrationTestCase
     assert_select 'div#issue_recurrences', false
   end
 
+  # The script of the page puts it in the "..." menu and hides the panel without recurrences
+  def test_show_issue_offers_to_add_a_recurrence_in_the_menu_only_with_manage_permission
+    logout_user
+    log_user 'bob', 'foo'
+    roles = users(:bob).members.find_by(project: @issue1.project_id).roles
+
+    get issue_path(@issue1)
+    assert_select '#issue_recurrences > hr', 1
+    assert_select 'script', text: /add-recurrence.*Add recurrence/m, count: 1
+
+    roles.each { |role| role.remove_permission! :manage_issue_recurrences }
+    get issue_path(@issue1)
+    assert_select '#issue_recurrences', 1
+    assert_select 'script', text: /Add recurrence/, count: 0
+  end
+
   def test_show_issue_and_index_show_add_edit_and_delete_icons
     @issue1.update!(start_date: Date.new(2018,9,15), due_date: Date.new(2018,9,20))
     r = create_recurrence

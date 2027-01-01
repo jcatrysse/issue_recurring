@@ -89,8 +89,7 @@ class IssueRecurrencesSystemTest < IssueRecurringSystemTestCase
      {start_date: Date.current, due_date: nil} => IssueRecurrence.anchor_modes.keys}.each do |dates, offered|
       @issue1.update!(dates)
       visit issue_path(@issue1)
-      within_issue_recurrences_panel { click_link t(:button_add) }
-      assert_selector '#recurrence-form', wait: 5
+      open_recurrence_form
       options = all('#recurrence_anchor_mode option:enabled')
       assert_equal offered.sort, options.map { |option| option[:value] }.sort
     end
@@ -112,8 +111,35 @@ class IssueRecurrencesSystemTest < IssueRecurringSystemTestCase
     window&.resize_to(*size)
   end
 
+  # Opening the form and giving up, a first recurrence, deleting it again
+  def test_panel_is_shown_with_something_in_it_and_otherwise_the_menu_adds
+    @issue1.update!(start_date: Date.current, due_date: Date.current + 1)
+    add = t('issues.issue_recurrences_hook.add_recurrence')
+    menu = lambda { find('#content > .contextual .drdn-trigger', match: :first).click }
+
+    visit issue_path(@issue1)
+    assert_no_selector '#issue_recurrences'
+    open_recurrence_form
+    assert_selector '#issue_recurrences'
+    menu.call
+    assert_no_link add
+    menu.call
+    click_link t(:button_cancel)
+    assert_no_selector '#issue_recurrences'
+
+    recurrence = create_recurrence(creation_mode: :copy_first)
+    assert_selector '#issue_recurrences'
+    destroy_recurrence(recurrence)
+    assert_no_selector '#issue_recurrences'
+    menu.call
+    assert_link add, count: 1
+  end
+
   def test_show_issue_recurrences
     # TODO: randomize # of recurrences 0..N
+    @issue1.update!(start_date: Date.current, due_date: Date.current + 1)
+    User.current = users(:alice)
+    IssueRecurrence.create!(issue: @issue1, mode: :daily, multiplier: 2)
     visit issue_path(@issue1)
     within_issue_recurrences_panel do
       assert_equal @issue1.recurrences.count, all("tr").length
@@ -128,21 +154,17 @@ class IssueRecurrencesSystemTest < IssueRecurringSystemTestCase
     assert roles.any? { |role| role.has_permission? :manage_issue_recurrences }
     visit issue_path(@issue1)
     assert_current_path issue_path(@issue1)
-    within_issue_recurrences_panel do
-      assert_selector 'a', text: t(:button_add)
-      assert_no_selector 'form#recurrence-form'
-      click_link t(:button_add)
-      assert_selector 'form#recurrence-form', wait: 5
-    end
+    assert_no_selector 'form#recurrence-form'
+    open_recurrence_form
 
     roles.each { |role| role.remove_permission! :manage_issue_recurrences }
     refute roles.any? { |role| role.has_permission? :manage_issue_recurrences }
     visit issue_path(@issue1)
     assert_current_path issue_path(@issue1)
-    within_issue_recurrences_panel do
-      assert_no_selector 'a', text: t(:button_add)
-      assert_no_selector 'form#recurrence-form'
-    end
+    find('#content > .contextual .drdn-trigger', match: :first).click
+    assert_no_link t('issues.issue_recurrences_hook.add_recurrence')
+    assert_no_selector '#issue_recurrences'
+    assert_no_selector 'form#recurrence-form'
   end
 
   def test_settings_author_login

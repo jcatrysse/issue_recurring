@@ -70,7 +70,7 @@
 
   <p>
     <%= submit_tag l(@recurrence.new_record? ? :button_add : :button_save) %>
-    <%= link_to_function l(:button_cancel), '$("#new-recurrence").empty();' %>
+    <%= link_to_function l(:button_cancel), '$("#new-recurrence").empty(); updateRecurrencesPanel();' %>
   </p>
 <% end %>
 
